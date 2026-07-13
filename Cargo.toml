@@ -1,0 +1,23 @@
+[package]
+name = "pkpic-spotter-rust"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+blehrror = "0.4.0"
+chrono = { version = "0.4.45", features = ["serde"] }
+clap = { version = "4.6.7", features = ["derive"] }
+csv = "1.4.0"
+diesel = { version = "2.3.14", features = ["returning_clauses_for_sqlite_3_35", "sqlite"] }
+encoding_rs = "0.8.35"
+encoding_rs_io = "0.1.7"
+env_logger = { version = "0.11.11", features = ["kv"] }
+mimalloc = "0.1.52"
+reqwest = { version = "0.13.4", default-features = false, features = ["blocking", "default-tls"] }
+rouille = "3.6.2"
+rouille-util = { version = "0.1.1", registry = "ddd" }
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.150"
+suppaftp = { version = "10.0.0", features = ["native-tls"] }
+xz = "0.1.0"
+zip = "8.6.0"

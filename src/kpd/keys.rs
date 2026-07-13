@@ -1,0 +1,46 @@
+pub const KEY_DEPARTURE_DATE: usize = 0;
+pub const KEY_SCHEDULE_NAME: usize = 1;
+pub const KEY_TRAIN_NUM: usize = 2;
+pub const KEY_TRAIN_NUM_COMM: usize = 3;
+pub const KEY_TRAIN_NAME: usize = 4;
+pub const KEY_STATION_ORD: usize = 5;
+pub const KEY_STATION_ID: usize = 6;
+pub const KEY_STATION_EPA: usize = 7;
+pub const KEY_STATION_HAFAS: usize = 8;
+pub const KEY_STATION_NAME: usize = 9;
+pub const KEY_STATION_COMMERCIAL: usize = 10;
+pub const KEY_ARRIVAL: usize = 11;
+pub const KEY_DEPARTURE: usize = 12;
+pub const KEY_DISTANCE: usize = 13;
+pub const KEY_VEHICLE: usize = 14;
+pub const KEY_CATEGORY: usize = 15;
+pub const KEY_PLATFORM_ARRIVAL: usize = 16;
+pub const KEY_PLATFORM_DEPARTURE: usize = 17;
+pub const KEY_TRACK_ARRIVAL: usize = 18;
+pub const KEY_TRACK_DEPARTURE: usize = 19;
+pub const KEY_BUS: usize = 20;
+
+pub fn validate_headers(headers: &csv::StringRecord) {
+    assert_eq!(headers.get(KEY_DEPARTURE_DATE), Some("DataOdjazdu"));
+    assert_eq!(headers.get(KEY_SCHEDULE_NAME), Some("NazwaRJ"));
+    assert_eq!(headers.get(KEY_TRAIN_NUM), Some("NrPociagu"));
+    assert_eq!(headers.get(KEY_TRAIN_NUM_COMM), Some("NrPociaguHandlowy"));
+    assert_eq!(headers.get(KEY_TRAIN_NAME), Some("NazwaPociagu"));
+    assert_eq!(headers.get(KEY_STATION_ORD), Some("Lp"));
+    assert_eq!(headers.get(KEY_STATION_ID), Some("NumerStacji"));
+    assert_eq!(headers.get(KEY_STATION_EPA), Some("NumerStacjiEPA"));
+    assert_eq!(headers.get(KEY_STATION_HAFAS), Some("NumerStacjiHAFAS"));
+    assert_eq!(headers.get(KEY_STATION_NAME), Some("NazwaStacji"));
+    assert_eq!(headers.get(KEY_STATION_COMMERCIAL), Some("StacjaHandlowa"));
+    assert_eq!(headers.get(KEY_ARRIVAL), Some("Przyjazd"));
+    assert_eq!(headers.get(KEY_DEPARTURE), Some("Odjazd"));
+    assert_eq!(headers.get(KEY_DISTANCE), Some("DrogaKumulowanaMetry"));
+    assert_eq!(headers.get(KEY_VEHICLE), Some("Pojazd"));
+    assert_eq!(headers.get(KEY_CATEGORY), Some("KategoriaHandlowa"));
+    assert_eq!(headers.get(KEY_PLATFORM_ARRIVAL), Some("PeronWjazd"));
+    assert_eq!(headers.get(KEY_PLATFORM_DEPARTURE), Some("PeronWyjazd"));
+    assert_eq!(headers.get(KEY_TRACK_ARRIVAL), Some("TorWjazd"));
+    assert_eq!(headers.get(KEY_TRACK_DEPARTURE), Some("TorWyjazd"));
+    assert_eq!(headers.get(KEY_BUS), Some("BUS"));
+    assert_eq!(headers.len(), 21);
+}
