@@ -70,6 +70,25 @@ pub struct Stop {
     pub plk_name: Option<String>,
 }
 
+#[derive(Insertable, AsChangeset, Identifiable)]
+#[diesel(table_name = crate::db::schema::stops)]
+#[diesel(check_for_backend(diesel::sqlite::Sqlite))]
+pub struct NewStop {
+    pub id: i32,
+    pub epa: Option<i32>,
+    pub hafas: Option<i32>,
+    pub kpd_name: String,
+}
+
+impl PartialEq<&Stop> for NewStop {
+    fn eq(&self, other: &&Stop) -> bool {
+        self.id == other.id
+            && self.epa == Some(other.epa)
+            && self.hafas == Some(other.hafas)
+            && self.kpd_name == other.kpd_name
+    }
+}
+
 #[derive(Insertable, Queryable, Selectable)]
 #[diesel(table_name = crate::db::schema::route_stops)]
 #[diesel(check_for_backend(diesel::sqlite::Sqlite))]

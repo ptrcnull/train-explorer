@@ -5,7 +5,7 @@ use crate::error::{Error, error};
 mod keys;
 mod types;
 
-pub use types::{Event, Route, Timetables, TrainStop};
+pub use types::{Event, Route, Timetables, TrainStop, Stop};
 
 use keys::validate_headers;
 

@@ -16,7 +16,14 @@ use super::keys::*;
 pub struct Timetables {
     pub dates: HashMap<String, Timetable>,
     pub routes: HashMap<i32, Route>,
-    pub stops: HashMap<i32, String>,
+    pub stops: HashMap<i32, Stop>,
+}
+
+#[derive(Debug)]
+pub struct Stop {
+    pub epa: Option<i32>,
+    pub hafas: Option<i32>,
+    pub name: String,
 }
 
 #[derive(Debug, Serialize, Hash, PartialEq, Eq)]
@@ -49,7 +56,11 @@ impl Timetables {
 
             for (ord, stop) in train.stops.iter().enumerate() {
                 let id = stop.id as i32;
-                tts.stops.entry(id).or_insert_with(|| stop.name.clone());
+                tts.stops.entry(id).or_insert_with(|| Stop {
+                    epa: None,
+                    hafas: None,
+                    name: stop.name.clone(),
+                });
 
                 if let Some(last_vehicle) = vehicles.last_mut()
                     && last_vehicle.class == stop.vehicle
@@ -103,9 +114,18 @@ impl Timetables {
         }
 
         let stop_id: i32 = record.get(KEY_STATION_ID).unwrap().parse().unwrap();
+
         self.stops.entry(stop_id).or_insert_with(|| {
-            let stop_name = record.get(KEY_STATION_NAME).unwrap();
-            stop_name.to_string()
+            let name = record.get(KEY_STATION_NAME).unwrap().to_string();
+            let epa: Option<i32> = match record.get(KEY_STATION_EPA).unwrap() {
+                "NULL" => None,
+                value => value.parse().ok(),
+            };
+            let hafas: Option<i32> = match record.get(KEY_STATION_HAFAS).unwrap() {
+                "NULL" => None,
+                value => value.parse().ok(),
+            };
+            Stop { epa, name, hafas }
         });
 
         let table = self.dates.get_mut(date).unwrap();
