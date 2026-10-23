@@ -352,54 +352,62 @@ impl Database {
         }
 
         eprintln!("removed trains: {} / {total}", remove.len());
-        timed!("remove trains", {
-            diesel::delete(schema::trains::table)
-                .filter(schema::trains::id.eq_any(&remove))
-                .execute(&mut self.conn)
-                .with_err_msg("could not remove trains")?;
-        });
+        if !remove.is_empty() {
+            timed!("  remove trains", {
+                diesel::delete(schema::trains::table)
+                    .filter(schema::trains::id.eq_any(&remove))
+                    .execute(&mut self.conn)
+                    .with_err_msg("could not remove trains")?;
+            });
+        }
 
-        eprintln!("trains with data updates: {} / {total}", update.len());
-        timed!("update trains", {
-            for train in update {
-                diesel::update(schema::trains::table)
-                    .filter(schema::trains::id.eq(&train.id))
-                    .set(&train)
-                    .execute(&mut self.conn)
-                    .with_err_msg("could not update train")?;
-            }
-        });
+        eprintln!("updated trains: {} / {total}", update.len());
+        if !update.is_empty() {
+            timed!("  update trains", {
+                for train in update {
+                    diesel::update(schema::trains::table)
+                        .filter(schema::trains::id.eq(&train.id))
+                        .set(&train)
+                        .execute(&mut self.conn)
+                        .with_err_msg("could not update train")?;
+                }
+            });
+        }
 
-        eprintln!(
-            "trains with vehicles updates: {} / {total}",
-            vehicles_update.len()
-        );
-        timed!("re-insert vehicles", {
-            for (train, vehicles) in vehicles_update {
-                diesel::delete(schema::vehicles::table)
-                    .filter(schema::vehicles::train.eq(&train))
-                    .execute(&mut self.conn)
-                    .with_err(|| error!("could not remove vehicles of train {train}"))?;
-                diesel::insert_into(schema::vehicles::table)
-                    .values(&vehicles)
-                    .execute(&mut self.conn)
-                    .with_err_msg("could not insert vehicles")?;
-            }
-        });
+        eprintln!("updated vehicles: {} / {total}", vehicles_update.len());
+        if !vehicles_update.is_empty() {
+            timed!("  re-insert vehicles", {
+                for (train, vehicles) in vehicles_update {
+                    diesel::delete(schema::vehicles::table)
+                        .filter(schema::vehicles::train.eq(&train))
+                        .execute(&mut self.conn)
+                        .with_err(|| error!("could not remove vehicles of train {train}"))?;
+                    diesel::insert_into(schema::vehicles::table)
+                        .values(&vehicles)
+                        .execute(&mut self.conn)
+                        .with_err_msg("could not insert vehicles")?;
+                }
+            });
+        }
 
         eprintln!("new trains: {} / {total}", insert.len());
-        timed!("insert trains", {
-            diesel::insert_into(schema::trains::table)
-                .values(&insert)
-                .execute(&mut self.conn)
-                .with_err_msg("could not insert trains")?;
-        });
-        timed!("insert vehicles", {
-            diesel::insert_into(schema::vehicles::table)
-                .values(&vehicles_insert)
-                .execute(&mut self.conn)
-                .with_err_msg("could not insert trains")?;
-        });
+        if !insert.is_empty() {
+            timed!("  insert trains", {
+                diesel::insert_into(schema::trains::table)
+                    .values(&insert)
+                    .execute(&mut self.conn)
+                    .with_err_msg("could not insert trains")?;
+            });
+        }
+
+        if !vehicles_insert.is_empty() {
+            timed!("  insert vehicles", {
+                diesel::insert_into(schema::vehicles::table)
+                    .values(&vehicles_insert)
+                    .execute(&mut self.conn)
+                    .with_err_msg("could not insert trains")?;
+            });
+        }
 
         Ok(())
     }
