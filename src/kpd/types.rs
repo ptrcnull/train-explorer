@@ -113,7 +113,6 @@ impl Timetables {
     }
 
     pub fn optimize(&mut self) {
-        eprintln!("starting to optimize...");
         let mut routes = HashMap::new();
         for timetable in self.dates.values_mut() {
             for train in timetable.trains.values_mut() {
