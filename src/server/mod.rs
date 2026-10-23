@@ -1,5 +1,5 @@
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     io::stderr,
     sync::{Mutex, RwLock},
 };
@@ -91,11 +91,16 @@ pub fn get_trains_for_date(db: &mut Database, date: &str) -> Result<JResponse, E
         result
     });
 
+    let all_route_ids = trains.iter().map(|t| t.route).collect::<HashSet<_>>();
+    let all_routes = timed!("get routes", db.get_routes(all_route_ids)?);
+
     for train in trains {
-        let route = db.get_route(train.route)?;
+        let Some(route) = all_routes.get(&train.route) else {
+            bail!("route not found for train {} ({})", train.id, train.route);
+        };
         let vehicles = vehicles_per_train.remove(&train.id).unwrap_or_default();
 
-        let stops = get_train_stops(&route, &vehicles);
+        let stops = get_train_stops(route, &vehicles);
 
         let mut passenger_stops = stops.iter().filter(|s| s.passenger);
         let origin = if let Some(stop) = passenger_stops.next() {
