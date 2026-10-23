@@ -4,6 +4,7 @@ use diesel::{
     Connection as _, ExpressionMethods, QueryDsl as _, RunQueryDsl, SaveChangesDsl,
     SqliteConnection,
 };
+use diesel_migrations::{EmbeddedMigrations, MigrationHarness as _, embed_migrations};
 
 use crate::{
     error::{Error, WithError as _, bail, error},
@@ -21,6 +22,8 @@ use models::{
     StopTime, Train, TrainRef,
 };
 
+pub const MIGRATIONS: EmbeddedMigrations = embed_migrations!("migrations");
+
 pub struct Database {
     conn: SqliteConnection,
 }
@@ -36,8 +39,12 @@ impl Database {
     pub fn connect() -> Result<Self, Error> {
         let database_url =
             std::env::var("DATABASE_URL").with_err_msg("DATABASE_URL must be set")?;
-        let conn = SqliteConnection::establish(&database_url)
+        let mut conn = SqliteConnection::establish(&database_url)
             .with_err_msg("Error connecting to database")?;
+
+        conn.run_pending_migrations(MIGRATIONS)
+            .map_err(|err| error!("could not run migrations: {err}"))?;
+
         Ok(Self { conn })
     }
 
