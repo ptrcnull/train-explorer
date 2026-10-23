@@ -31,7 +31,7 @@ impl Database {
                 departure
                     .fields((stop_times::time, stop_times::platform, stop_times::track))
                     .nullable(),
-                stops::name.nullable(),
+                (stops::kpd_name, stops::plk_name).nullable(),
             ))
             .get_results::<RouteSelector>(&mut self.conn)
             .with_err_msg("could not make database query")?;
@@ -50,7 +50,7 @@ type RouteSelector = (
     Option<(i32, bool)>,
     Option<(String, Option<String>, Option<String>)>,
     Option<(String, Option<String>, Option<String>)>,
-    Option<String>,
+    Option<(String, Option<String>)>,
 );
 
 #[derive(Debug)]
@@ -69,6 +69,11 @@ impl TryFrom<RouteSelector> for RouteItem {
 
     fn try_from(value: RouteSelector) -> Result<Self, Self::Error> {
         let stop = value.1.with_err_msg("could not find stop id")?;
+        let stop_names = value
+            .4
+            .with_err(|| error!("could not find stop name for id {}", stop.0))?;
+        let stop_name = stop_names.1.unwrap_or(stop_names.0);
+
         Ok(Self {
             lp: value.0.0,
             distance: value.0.1,
@@ -76,9 +81,7 @@ impl TryFrom<RouteSelector> for RouteItem {
             passenger: stop.1,
             arrival: value.2.with_err_msg("could not find arrival")?,
             departure: value.3.with_err_msg("could not find departure")?,
-            stop_name: value
-                .4
-                .with_err(|| error!("could not find stop name for id {}", stop.0))?,
+            stop_name,
         })
     }
 }

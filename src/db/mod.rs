@@ -7,6 +7,7 @@ use diesel::{
 use diesel_migrations::{EmbeddedMigrations, MigrationHarness as _, embed_migrations};
 
 use crate::{
+    db::models::Stop,
     error::{Error, WithError as _, bail, error},
     kpd::{self, Timetables},
     macros::timed,
@@ -18,8 +19,8 @@ mod query;
 mod schema;
 
 use models::{
-    NewRoute, NewStopEvent, NewStopTime, NewVehicle, PlkStop, Route, RouteStop, StopEvent,
-    StopTime, Train, TrainRef,
+    NewRoute, NewStopEvent, NewStopTime, NewVehicle, Route, RouteStop, StopEvent, StopTime, Train,
+    TrainRef,
 };
 
 pub const MIGRATIONS: EmbeddedMigrations = embed_migrations!("migrations");
@@ -59,11 +60,12 @@ impl Database {
         let stops = stops
             .iter()
             .filter(|(id, _stop)| !existing.contains(id))
-            .map(|(id, stop)| models::Stop {
+            .map(|(id, stop)| Stop {
                 id: *id,
-                name: stop.clone(),
                 epa: 0,
                 hafas: 0,
+                kpd_name: stop.clone(),
+                plk_name: None,
             })
             .collect::<Vec<_>>();
 
@@ -394,46 +396,33 @@ impl Database {
     }
 
     pub fn insert_plk_stops(&mut self, stops: HashMap<u32, MapObject>) -> Result<(), Error> {
-        let mut existing = schema::plk_stations::table
-            .load::<PlkStop>(&mut self.conn)
-            .with_err_msg("could not get plk stations")?
+        let mut existing = schema::stops::table
+            .load::<Stop>(&mut self.conn)
+            .with_err_msg("could not get stops")?
             .into_iter()
             .map(|stop| (stop.id, stop))
             .collect::<HashMap<_, _>>();
 
-        let mut insert = vec![];
         let mut update = vec![];
 
         for stop in stops.into_values() {
             let id = stop.object_id as i32;
-            if let Some(mut existing) = existing.remove(&id) {
-                if existing.name != stop.name {
-                    existing.name = stop.name;
-                    update.push(existing);
-                }
-            } else {
-                insert.push(PlkStop {
-                    id,
-                    name: stop.name,
-                });
+            let name = Some(stop.name);
+
+            if let Some(mut existing) = existing.remove(&id)
+                && existing.plk_name != name
+            {
+                existing.plk_name = name;
+                update.push(existing);
             }
         }
 
         if !update.is_empty() {
             timed!("update plk stops", {
                 for stop in update {
-                    stop.save_changes::<PlkStop>(&mut self.conn)
-                        .with_err_msg("could not update stop name")?;
+                    stop.save_changes::<Stop>(&mut self.conn)
+                        .with_err_msg("could not update stop plk name")?;
                 }
-            });
-        }
-
-        if !insert.is_empty() {
-            timed!("insert new plk stops", {
-                diesel::insert_into(schema::plk_stations::table)
-                    .values(&insert)
-                    .execute(&mut self.conn)
-                    .with_err_msg("could not insert plk stations")?;
             });
         }
 

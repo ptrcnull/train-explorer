@@ -59,14 +59,15 @@ impl From<&StopEvent> for NewStopEvent {
     }
 }
 
-#[derive(Insertable, Queryable, Selectable)]
+#[derive(Insertable, Queryable, Selectable, AsChangeset, Identifiable)]
 #[diesel(table_name = crate::db::schema::stops)]
 #[diesel(check_for_backend(diesel::sqlite::Sqlite))]
 pub struct Stop {
     pub id: i32,
     pub epa: i32,
     pub hafas: i32,
-    pub name: String,
+    pub kpd_name: String,
+    pub plk_name: Option<String>,
 }
 
 #[derive(Insertable, Queryable, Selectable)]
@@ -187,12 +188,4 @@ impl PartialEq<Vehicle> for NewVehicle<'_> {
             && self.start == other.start
             && self.end == other.end
     }
-}
-
-#[derive(Insertable, Queryable, Selectable, Debug, AsChangeset, Identifiable)]
-#[diesel(table_name = crate::db::schema::plk_stations)]
-#[diesel(check_for_backend(diesel::sqlite::Sqlite))]
-pub struct PlkStop {
-    pub id: i32,
-    pub name: String,
 }
