@@ -120,16 +120,22 @@ pub fn get_trains_for_date(db: &mut Database, date: &str) -> Result<JResponse, E
             train.comm.clone()
         };
 
-        let number = if !train.comm.trim().is_empty() {
-            train.comm
+        let name = if !train.name.trim().is_empty() {
+            Some(train.name)
         } else {
-            id.clone()
+            None
+        };
+
+        let number = if !train.comm.trim().is_empty() {
+            Some(train.comm)
+        } else {
+            None
         };
 
         let train = JTrain {
             id,
-            name: Some(train.name),
-            number: Some(number),
+            name,
+            number,
             origin: origin.to_owned(),
             destination: destination.to_owned(),
             category: train.category,
