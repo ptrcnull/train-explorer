@@ -1,22 +1,24 @@
-mod models;
-mod schema;
-
 use std::collections::{HashMap, HashSet};
 
 use diesel::{
-    Connection as _, ExpressionMethods, JoinOnDsl as _, NullableExpressionMethods as _,
-    QueryDsl as _, RunQueryDsl, SaveChangesDsl, SqliteConnection, TextExpressionMethods, alias,
+    Connection as _, ExpressionMethods, QueryDsl as _, RunQueryDsl, SaveChangesDsl,
+    SqliteConnection,
 };
 
 use crate::{
-    db::models::{
-        NewRoute, NewStopEvent, NewStopTime, NewVehicle, PlkStop, Route, RouteStop, StopEvent,
-        StopTime, Train, TrainRef, Vehicle,
-    },
     error::{Error, WithError as _, bail, error},
     kpd::{self, Timetables},
     macros::timed,
     plk::MapObject,
+};
+
+mod models;
+mod query;
+mod schema;
+
+use models::{
+    NewRoute, NewStopEvent, NewStopTime, NewVehicle, PlkStop, Route, RouteStop, StopEvent,
+    StopTime, Train, TrainRef,
 };
 
 pub struct Database {
@@ -429,108 +431,5 @@ impl Database {
         }
 
         Ok(())
-    }
-
-    pub fn get_all_dates(&mut self) -> Result<Vec<String>, Error> {
-        schema::trains::table
-            .select(schema::trains::date)
-            .distinct()
-            .get_results::<String>(&mut self.conn)
-            .with_err_msg("could not get dates")
-    }
-
-    pub fn get_trains(&mut self, date: &str) -> Result<Vec<Train>, Error> {
-        schema::trains::table
-            .filter(schema::trains::date.eq(date))
-            .load::<Train>(&mut self.conn)
-            .with_err_msg("could not get trains from database")
-    }
-
-    pub fn get_route(&mut self, route_id: i32) -> Result<Vec<RouteItem>, Error> {
-        use schema::{route_stops, stop_events, stop_times, stops};
-
-        let (arrival, departure) = alias!(stop_times as arrival, stop_times as departure);
-
-        let arr_id = arrival.field(stop_times::id);
-        let dep_id = departure.field(stop_times::id);
-
-        let route: Vec<RouteSelector> = route_stops::table
-            .filter(route_stops::route_id.eq(route_id))
-            .left_join(stop_events::table.on(stop_events::id.eq(route_stops::stop_event)))
-            .left_join(arrival.on(arr_id.eq(stop_events::arrival)))
-            .left_join(departure.on(dep_id.eq(stop_events::departure)))
-            .left_join(stops::table.on(stops::id.eq(stop_events::stop_id)))
-            .select((
-                (route_stops::route_lp, route_stops::distance),
-                (stop_events::stop_id, stop_events::passenger).nullable(),
-                arrival
-                    .fields((stop_times::time, stop_times::platform, stop_times::track))
-                    .nullable(),
-                departure
-                    .fields((stop_times::time, stop_times::platform, stop_times::track))
-                    .nullable(),
-                stops::name.nullable(),
-            ))
-            .get_results::<RouteSelector>(&mut self.conn)
-            .with_err_msg("could not make database query")?;
-
-        let route = route
-            .into_iter()
-            .map(RouteItem::try_from)
-            .collect::<Result<Vec<_>, Error>>()?;
-
-        Ok(route)
-    }
-
-    pub fn get_vehicles(&mut self, train_id: &str) -> Result<Vec<Vehicle>, Error> {
-        schema::vehicles::table
-            .filter(schema::vehicles::train.eq(train_id))
-            .get_results::<Vehicle>(&mut self.conn)
-            .with_err_msg("could not get vehicles")
-    }
-
-    pub fn get_vehicles_by_date(&mut self, date: &str) -> Result<Vec<Vehicle>, Error> {
-        schema::vehicles::table
-            .filter(schema::vehicles::train.like(format!("{date}%")))
-            .get_results::<Vehicle>(&mut self.conn)
-            .with_err_msg("could not get vehicles")
-    }
-}
-
-type RouteSelector = (
-    (i32, i32),
-    Option<(i32, bool)>,
-    Option<(String, Option<String>, Option<String>)>,
-    Option<(String, Option<String>, Option<String>)>,
-    Option<String>,
-);
-
-#[derive(Debug)]
-pub struct RouteItem {
-    pub lp: i32,
-    pub distance: i32,
-    pub passenger: bool,
-    pub stop_id: i32,
-    pub arrival: (String, Option<String>, Option<String>),
-    pub departure: (String, Option<String>, Option<String>),
-    pub stop_name: String,
-}
-
-impl TryFrom<RouteSelector> for RouteItem {
-    type Error = Error;
-
-    fn try_from(value: RouteSelector) -> Result<Self, Self::Error> {
-        let stop = value.1.with_err_msg("could not find stop id")?;
-        Ok(Self {
-            lp: value.0.0,
-            distance: value.0.1,
-            stop_id: stop.0,
-            passenger: stop.1,
-            arrival: value.2.with_err_msg("could not find arrival")?,
-            departure: value.3.with_err_msg("could not find departure")?,
-            stop_name: value
-                .4
-                .with_err(|| error!("could not find stop name for id {}", stop.0))?,
-        })
     }
 }
