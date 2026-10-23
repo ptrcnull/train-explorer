@@ -367,7 +367,13 @@ impl Database {
                 }
 
                 insert.push(db_train);
-                vehicles_insert.extend(new_vehicles);
+
+                let existing_vehicles = self.get_vehicles(&id)?;
+                if existing_vehicles.is_empty() {
+                    vehicles_insert.extend(new_vehicles);
+                } else if new_vehicles != existing_vehicles {
+                    vehicles_update.insert(id.clone(), new_vehicles);
+                }
             }
 
             let missing_ids = existing_trains
@@ -393,6 +399,11 @@ impl Database {
                     .filter(schema::trains::id.eq_any(&remove))
                     .execute(&mut self.conn)
                     .with_err_msg("could not remove trains")?;
+
+                diesel::delete(schema::vehicles::table)
+                    .filter(schema::vehicles::train.eq_any(&remove))
+                    .execute(&mut self.conn)
+                    .with_err_msg("could not remove vehicles")?;
             });
         }
 
