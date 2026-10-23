@@ -42,6 +42,7 @@ where
     D: Deserializer<'de>,
 {
     let mut name: String = Deserialize::deserialize(deser)?;
+    name = name.trim().to_owned();
 
     for (from, to) in REPLACEMENTS {
         if name.contains(from) {
