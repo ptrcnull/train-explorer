@@ -5,17 +5,18 @@ use std::collections::{HashMap, HashSet};
 
 use diesel::{
     Connection as _, ExpressionMethods, JoinOnDsl as _, NullableExpressionMethods as _,
-    QueryDsl as _, RunQueryDsl, SqliteConnection, TextExpressionMethods, alias,
+    QueryDsl as _, RunQueryDsl, SaveChangesDsl, SqliteConnection, TextExpressionMethods, alias,
 };
 
 use crate::{
     db::models::{
-        NewRoute, NewStopEvent, NewStopTime, NewVehicle, Route, RouteStop, StopEvent, StopTime,
-        Train, TrainRef, Vehicle,
+        NewRoute, NewStopEvent, NewStopTime, NewVehicle, PlkStop, Route, RouteStop, StopEvent,
+        StopTime, Train, TrainRef, Vehicle,
     },
     error::{Error, WithError as _, bail, error},
     kpd::{self, Timetables},
     macros::timed,
+    plk::MapObject,
 };
 
 pub struct Database {
@@ -379,6 +380,53 @@ impl Database {
         timed!("insert stops", self.insert_stops(&tts.stops)?);
         let routes = self.insert_routes(&tts.routes)?;
         self.insert_trains(tts, &routes)?;
+
+        Ok(())
+    }
+
+    pub fn insert_plk_stops(&mut self, stops: HashMap<u32, MapObject>) -> Result<(), Error> {
+        let mut existing = schema::plk_stations::table
+            .load::<PlkStop>(&mut self.conn)
+            .with_err_msg("could not get plk stations")?
+            .into_iter()
+            .map(|stop| (stop.id, stop))
+            .collect::<HashMap<_, _>>();
+
+        let mut insert = vec![];
+        let mut update = vec![];
+
+        for stop in stops.into_values() {
+            let id = stop.object_id as i32;
+            if let Some(mut existing) = existing.remove(&id) {
+                if existing.name != stop.name {
+                    existing.name = stop.name;
+                    update.push(existing);
+                }
+            } else {
+                insert.push(PlkStop {
+                    id,
+                    name: stop.name,
+                });
+            }
+        }
+
+        if !update.is_empty() {
+            timed!("update plk stops", {
+                for stop in update {
+                    stop.save_changes::<PlkStop>(&mut self.conn)
+                        .with_err_msg("could not update stop name")?;
+                }
+            });
+        }
+
+        if !insert.is_empty() {
+            timed!("insert new plk stops", {
+                diesel::insert_into(schema::plk_stations::table)
+                    .values(&insert)
+                    .execute(&mut self.conn)
+                    .with_err_msg("could not insert plk stations")?;
+            });
+        }
 
         Ok(())
     }

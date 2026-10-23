@@ -40,6 +40,7 @@ enum Command {
         #[arg(help = "Target file to import (.csv.xz or .json)", required = true)]
         target: PathBuf,
     },
+    UpdatePlkStops,
     Serve {
         #[arg(
             long,
@@ -75,6 +76,13 @@ fn main() -> Result<(), Error> {
             } else {
                 bail!("invalid extension: {ext:?}")
             }
+        }
+        Command::UpdatePlkStops => {
+            let mut db = Database::connect()?;
+
+            let stops = plk::get_map_points()?;
+
+            db.insert_plk_stops(stops)
         }
         Command::Serve { bind } => {
             run_server(&bind)

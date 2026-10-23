@@ -188,3 +188,11 @@ impl PartialEq<Vehicle> for NewVehicle<'_> {
             && self.end == other.end
     }
 }
+
+#[derive(Insertable, Queryable, Selectable, Debug, AsChangeset, Identifiable)]
+#[diesel(table_name = crate::db::schema::plk_stations)]
+#[diesel(check_for_backend(diesel::sqlite::Sqlite))]
+pub struct PlkStop {
+    pub id: i32,
+    pub name: String,
+}

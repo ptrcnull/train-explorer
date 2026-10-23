@@ -1,6 +1,13 @@
 // @generated automatically by Diesel CLI.
 
 diesel::table! {
+    plk_stations (id) {
+        id -> Integer,
+        name -> Text,
+    }
+}
+
+diesel::table! {
     route_stops (route_id, route_lp) {
         route_id -> Integer,
         route_lp -> Integer,
@@ -74,6 +81,7 @@ diesel::joinable!(trains -> routes (route));
 diesel::joinable!(vehicles -> trains (train));
 
 diesel::allow_tables_to_appear_in_same_query!(
+    plk_stations,
     route_stops,
     routes,
     stop_events,
