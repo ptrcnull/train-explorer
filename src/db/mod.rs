@@ -18,6 +18,9 @@ mod models;
 mod query;
 mod schema;
 
+pub use models::Vehicle;
+pub use query::RouteItem;
+
 use models::{
     NewRoute, NewStopEvent, NewStopTime, NewVehicle, Route, RouteStop, StopEvent, StopTime, Train,
     TrainRef,

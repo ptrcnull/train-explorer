@@ -9,6 +9,8 @@ use super::{Database, models::Train, schema};
 
 mod route;
 
+pub use route::RouteItem;
+
 impl Database {
     pub fn get_all_dates(&mut self) -> Result<Vec<String>, Error> {
         schema::trains::table

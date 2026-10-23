@@ -10,7 +10,7 @@ use rouille_util::try_or_error;
 
 use crate::{
     compat::{JResponse, JStop, JTrain},
-    db::Database,
+    db::{Database, RouteItem, Vehicle},
     error::{Error, bail},
     macros::timed,
 };
@@ -26,6 +26,49 @@ pub fn run_server(bind: &str) -> Result<(), Error> {
 struct Server {
     cache: RwLock<HashMap<String, JResponse>>,
     database: Mutex<Database>,
+}
+
+fn get_train_stops(route: &[RouteItem], vehicles: &[Vehicle]) -> Vec<JStop> {
+    let has_distances = route.iter().map(|r| r.distance).max().unwrap_or_default() > 0;
+
+    route
+        .iter()
+        .map(|ri| {
+            let lp = ri.lp;
+
+            let vehicle = vehicles
+                .iter()
+                .find(|v| (v.start..=v.end).contains(&lp))
+                .map(|v| v.class.as_str())
+                .unwrap_or("unknown");
+
+            JStop {
+                id: ri.stop_id as u32,
+                passenger: ri.passenger,
+                name: ri.stop_name.clone(),
+                vehicle: vehicle.to_owned(),
+                arrival: ri.arrival.0.clone(),
+                departure: ri.departure.0.clone(),
+                distance: if has_distances {
+                    Some(ri.distance)
+                } else {
+                    None
+                },
+                platform: ri.arrival.1.clone(),
+                track: ri.arrival.2.clone(),
+                new_platform: if ri.departure.1 == ri.arrival.1 {
+                    None
+                } else {
+                    ri.departure.1.clone()
+                },
+                new_track: if ri.departure.2 == ri.arrival.2 {
+                    None
+                } else {
+                    ri.departure.2.clone()
+                },
+            }
+        })
+        .collect::<Vec<_>>()
 }
 
 pub fn get_trains_for_date(db: &mut Database, date: &str) -> Result<JResponse, Error> {
@@ -52,50 +95,7 @@ pub fn get_trains_for_date(db: &mut Database, date: &str) -> Result<JResponse, E
         let route = db.get_route(train.route)?;
         let vehicles = vehicles_per_train.remove(&train.id).unwrap_or_default();
 
-        let has_distances = route.iter().map(|r| r.distance).max().unwrap_or_default() > 0;
-
-        let stops = route
-            .into_iter()
-            .map(|ri| {
-                let lp = ri.lp;
-
-                let vehicle = vehicles
-                    .iter()
-                    .find(|v| (v.start..=v.end).contains(&lp))
-                    .map(|v| v.class.as_str())
-                    .unwrap_or("unknown");
-
-                JStop {
-                    id: ri.stop_id as u32,
-                    passenger: ri.passenger,
-                    name: ri.stop_name,
-                    vehicle: vehicle.to_owned(),
-                    arrival: ri.arrival.0,
-                    departure: ri.departure.0,
-                    distance: if has_distances {
-                        Some(ri.distance)
-                    } else {
-                        None
-                    },
-                    platform: ri.arrival.1.clone(),
-                    track: ri.arrival.2.clone(),
-                    new_platform: if ri.departure.1 == ri.arrival.1 {
-                        None
-                    } else {
-                        ri.departure.1.clone()
-                    },
-                    new_track: if ri.departure.2 == ri.arrival.2 {
-                        None
-                    } else {
-                        ri.departure.2.clone()
-                    },
-                }
-            })
-            .collect::<Vec<_>>();
-
-        if stops.iter().any(|s| s.vehicle == "unknown") {
-            dbg!(&train.id);
-        }
+        let stops = get_train_stops(&route, &vehicles);
 
         let mut passenger_stops = stops.iter().filter(|s| s.passenger);
         let origin = if let Some(stop) = passenger_stops.next() {
