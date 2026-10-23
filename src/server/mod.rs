@@ -48,6 +48,8 @@ fn get_trains_for_date(db: &mut Database, date: &str) -> Result<JResponse, Error
         let route = db.get_route(train.route)?;
         let vehicles = vehicles_per_train.remove(&train.id).unwrap_or_default();
 
+        let has_distances = route.iter().map(|r| r.distance).max().unwrap_or_default() > 0;
+
         let stops = route
             .into_iter()
             .map(|ri| {
@@ -66,7 +68,11 @@ fn get_trains_for_date(db: &mut Database, date: &str) -> Result<JResponse, Error
                     vehicle: vehicle.to_owned(),
                     arrival: ri.arrival.0,
                     departure: ri.departure.0,
-                    distance: Some(ri.distance),
+                    distance: if has_distances {
+                        Some(ri.distance)
+                    } else {
+                        None
+                    },
                     platform: ri.arrival.1.clone(),
                     track: ri.arrival.2.clone(),
                     new_platform: if ri.departure.1 == ri.arrival.1 {
