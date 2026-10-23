@@ -10,6 +10,7 @@ pub struct JStop {
     pub vehicle: String,
     pub arrival: String,
     pub departure: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub distance: Option<i32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub platform: Option<String>,
@@ -24,7 +25,9 @@ pub struct JStop {
 #[derive(Serialize, Deserialize)]
 pub struct JTrain {
     pub id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub number: Option<String>,
     pub origin: String,
     pub destination: String,
