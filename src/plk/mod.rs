@@ -30,7 +30,7 @@ const REPLACEMENTS: [(&str, &str); 12] = [
     ("  ", " "),
     (".R", ". R"),
     // ugh:
-    ("Tarnowskieg.", "Tarnowskie Góry"),
+    ("Tarnowskieg.", "Tarnowskie Góry "),
     ("Zdziesz. Z-Dy Koksow.", "Zdzieszowice Zakładyy Koksownicze"),
     ("Rakowice Żwir.", "Rakowice Żwirownia"),
     ("ZDUŃSKA WOLA KA.", "Zduńska Wola Karsznice"),
