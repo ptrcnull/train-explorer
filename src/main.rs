@@ -84,8 +84,6 @@ fn main() -> Result<(), Error> {
 
             db.insert_plk_stops(stops)
         }
-        Command::Serve { bind } => {
-            run_server(&bind)
-        }
+        Command::Serve { bind } => run_server(&bind),
     }
 }
