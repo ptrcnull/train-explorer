@@ -1,13 +1,10 @@
 use std::collections::{HashMap, HashSet};
 
-use diesel::{
-    Connection as _, ExpressionMethods, QueryDsl as _, RunQueryDsl, SaveChangesDsl,
-    SqliteConnection,
-};
+use diesel::{Connection as _, ExpressionMethods, RunQueryDsl, SaveChangesDsl, SqliteConnection};
 use diesel_migrations::{EmbeddedMigrations, MigrationHarness as _, embed_migrations};
 
 use crate::{
-    db::models::Stop,
+    db::models::{NewStop, Stop},
     error::{Error, WithError as _, bail, error},
     kpd::{self, Timetables},
     macros::timed,
@@ -52,30 +49,58 @@ impl Database {
         Ok(Self { conn })
     }
 
-    pub fn insert_stops(&mut self, stops: &HashMap<i32, String>) -> Result<(), Error> {
+    pub fn insert_stops(&mut self, stops: &HashMap<i32, kpd::Stop>) -> Result<(), Error> {
         let existing = schema::stops::table
-            .select(schema::stops::id)
-            .get_results::<i32>(&mut self.conn)
+            .load::<Stop>(&mut self.conn)
             .with_err_msg("could not get stops from db")?
             .into_iter()
-            .collect::<HashSet<_>>();
+            .map(|stop| (stop.id, stop))
+            .collect::<HashMap<_, _>>();
 
-        let stops = stops
-            .iter()
-            .filter(|(id, _stop)| !existing.contains(id))
-            .map(|(id, stop)| Stop {
+        let mut insert = vec![];
+        let mut update = vec![];
+
+        for (id, stop) in stops {
+            let new_stop = NewStop {
                 id: *id,
-                epa: 0,
-                hafas: 0,
-                kpd_name: stop.clone(),
-                plk_name: None,
-            })
-            .collect::<Vec<_>>();
+                epa: stop.epa,
+                hafas: stop.hafas,
+                kpd_name: stop.name.clone(),
+            };
 
-        diesel::insert_into(schema::stops::table)
-            .values(&stops)
-            .execute(&mut self.conn)
-            .with_err_msg("could not insert stops")?;
+            if let Some(stop) = existing.get(id) {
+                if new_stop != stop {
+                    update.push(new_stop);
+                }
+            } else {
+                insert.push(new_stop);
+            }
+        }
+
+        eprintln!(
+            "stops: {} new / {} changed / {} total",
+            insert.len(),
+            update.len(),
+            stops.len()
+        );
+
+        if !update.is_empty() {
+            timed!("  update stops", {
+                for stop in update {
+                    stop.save_changes::<Stop>(&mut self.conn)
+                        .with_err_msg("could not update stop")?;
+                }
+            });
+        }
+
+        if !insert.is_empty() {
+            timed!("  insert stops", {
+                diesel::insert_into(schema::stops::table)
+                    .values(&insert)
+                    .execute(&mut self.conn)
+                    .with_err_msg("could not insert stops")?;
+            });
+        }
 
         Ok(())
     }
@@ -416,7 +441,7 @@ impl Database {
     }
 
     pub fn insert_kpd(&mut self, tts: &Timetables) -> Result<(), Error> {
-        timed!("insert stops", self.insert_stops(&tts.stops)?);
+        self.insert_stops(&tts.stops)?;
         let routes = self.insert_routes(&tts.routes)?;
         self.insert_trains(tts, &routes)?;
 
