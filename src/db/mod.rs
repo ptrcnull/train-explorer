@@ -379,7 +379,14 @@ impl Database {
             remove.extend(missing_ids);
         }
 
-        eprintln!("removed trains: {} / {total}", remove.len());
+        eprintln!(
+            "trains: {} new / {} updated (data) / {} updated (vehicles) / {} removed / {total} total",
+            insert.len(),
+            update.len(),
+            vehicles_update.len(),
+            remove.len(),
+        );
+
         if !remove.is_empty() {
             timed!("  remove trains", {
                 diesel::delete(schema::trains::table)
@@ -389,7 +396,6 @@ impl Database {
             });
         }
 
-        eprintln!("updated trains: {} / {total}", update.len());
         if !update.is_empty() {
             timed!("  update trains", {
                 for train in update {
@@ -402,7 +408,6 @@ impl Database {
             });
         }
 
-        eprintln!("updated vehicles: {} / {total}", vehicles_update.len());
         if !vehicles_update.is_empty() {
             timed!("  re-insert vehicles", {
                 for (train, vehicles) in vehicles_update {
@@ -418,7 +423,6 @@ impl Database {
             });
         }
 
-        eprintln!("new trains: {} / {total}", insert.len());
         if !insert.is_empty() {
             timed!("  insert trains", {
                 diesel::insert_into(schema::trains::table)
@@ -433,7 +437,7 @@ impl Database {
                 diesel::insert_into(schema::vehicles::table)
                     .values(&vehicles_insert)
                     .execute(&mut self.conn)
-                    .with_err_msg("could not insert trains")?;
+                    .with_err_msg("could not insert vehicles")?;
             });
         }
 
