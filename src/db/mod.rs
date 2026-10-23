@@ -290,6 +290,7 @@ impl Database {
         let mut vehicles_update = HashMap::new();
         let mut vehicles_insert = vec![];
         let mut update = vec![];
+        let mut remove = vec![];
 
         let total: usize = tts.dates.values().map(|tt| tt.trains.len()).sum();
 
@@ -340,7 +341,23 @@ impl Database {
                 insert.push(db_train);
                 vehicles_insert.extend(new_vehicles);
             }
+
+            let missing_ids = existing_trains
+                .iter()
+                .filter(|(id, _train)| id.starts_with(date))
+                .filter(|(_id, train)| !tt.trains.contains_key(&train.number))
+                .map(|(id, _train)| id)
+                .collect::<Vec<_>>();
+            remove.extend(missing_ids);
         }
+
+        eprintln!("removed trains: {} / {total}", remove.len());
+        timed!("remove trains", {
+            diesel::delete(schema::trains::table)
+                .filter(schema::trains::id.eq_any(&remove))
+                .execute(&mut self.conn)
+                .with_err_msg("could not remove trains")?;
+        });
 
         eprintln!("trains with data updates: {} / {total}", update.len());
         timed!("update trains", {
