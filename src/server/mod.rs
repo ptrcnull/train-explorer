@@ -11,7 +11,7 @@ use rouille_util::try_or_error;
 use crate::{
     compat::{JResponse, JStop, JTrain},
     db::Database,
-    error::Error,
+    error::{Error, bail},
     macros::timed,
 };
 
@@ -32,6 +32,10 @@ fn get_trains_for_date(db: &mut Database, date: &str) -> Result<JResponse, Error
     let mut output: HashMap<String, JTrain> = HashMap::new();
 
     let trains = timed!("get trains", db.get_trains(date))?;
+    if trains.is_empty() {
+        bail!(NotFound, "no trains found for date {date}");
+    }
+
     let mut vehicles_per_train = timed!("get vehicles", {
         let vehicles = db.get_vehicles_by_date(date)?;
         let mut result: HashMap<String, Vec<_>> = HashMap::new();
