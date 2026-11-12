@@ -16,7 +16,7 @@ env_logger = { version = "0.11.11", features = ["kv"] }
 mimalloc = "0.1.52"
 reqwest = { version = "0.13.4", default-features = false, features = ["blocking", "default-tls"] }
 rouille = "3.6.2"
-rouille-util = { version = "0.1.1", registry = "ddd" }
+rouille-util = { version = "0.1.1", registry-index = "sparse+https://git.ddd.rip/api/packages/ptrcnull/cargo/" }
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.150"
 suppaftp = { version = "10.0.0", features = ["native-tls"] }
