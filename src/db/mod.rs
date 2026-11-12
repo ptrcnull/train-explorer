@@ -63,8 +63,8 @@ impl Database {
         for (id, stop) in stops {
             let new_stop = NewStop {
                 id: *id,
-                epa: stop.epa,
-                hafas: stop.hafas,
+                epa: Some(stop.epa.unwrap_or_default()),
+                hafas: Some(stop.hafas.unwrap_or_default()),
                 kpd_name: stop.name.clone(),
             };
 
