@@ -1,0 +1,3 @@
+CREATE TABLE kpd_dates (
+    id TEXT NOT NULL PRIMARY KEY
+);

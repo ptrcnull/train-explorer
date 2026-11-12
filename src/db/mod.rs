@@ -11,6 +11,7 @@ use crate::{
     plk::MapObject,
 };
 
+mod kpd_dates;
 mod models;
 mod query;
 mod schema;

@@ -43,6 +43,10 @@ enum Command {
     Import {
         #[arg(help = "Target file to import (.csv.xz or .json)", required = true)]
         target: PathBuf,
+
+        #[arg(long)]
+        /// Single date to import
+        date: Option<String>,
     },
     UpdatePlkStops,
     Serve {
@@ -97,15 +101,15 @@ fn main() -> Result<(), Error> {
 
             Ok(())
         }
-        Command::Import { target } => {
-            let db = Database::connect()?;
+        Command::Import { target, date: _ } => {
+            let mut db = Database::connect()?;
 
             let Some(ext) = target.extension() else {
-                bail!("path does not have an extension: {}", target.display());
+                return import::from_csv_dir(target, db);
             };
 
             if ext == "xz" {
-                import::from_csv_xz(target, db)
+                import::from_csv_xz(target, &mut db)
             } else if ext == "json" {
                 import::from_json(target, db)
             } else {
