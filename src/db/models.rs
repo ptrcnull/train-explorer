@@ -149,6 +149,7 @@ pub struct StopTime {
 #[derive(Insertable, AsChangeset, PartialEq, Eq, Debug)]
 #[diesel(table_name = crate::db::schema::trains)]
 #[diesel(check_for_backend(diesel::sqlite::Sqlite))]
+#[diesel(treat_none_as_default_value = false)]
 pub struct TrainRef<'a> {
     pub id: String,
     pub date: &'a str,

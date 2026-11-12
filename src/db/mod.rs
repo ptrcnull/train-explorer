@@ -1,6 +1,9 @@
 use std::collections::{HashMap, HashSet};
 
-use diesel::{Connection as _, ExpressionMethods, RunQueryDsl, SaveChangesDsl, SqliteConnection};
+use diesel::{
+    Connection as _, ExpressionMethods, RunQueryDsl, SaveChangesDsl, SqliteConnection,
+    upsert::excluded,
+};
 use diesel_migrations::{EmbeddedMigrations, MigrationHarness as _, embed_migrations};
 
 use crate::{
@@ -409,36 +412,63 @@ impl Database {
         }
 
         if !update.is_empty() {
+            use schema::trains::*;
+
             timed!("  update trains", {
-                for train in update {
-                    diesel::update(schema::trains::table)
-                        .filter(schema::trains::id.eq(&train.id))
-                        .set(&train)
+                for chunk in update.chunks(10_000) {
+                    diesel::insert_into(schema::trains::table)
+                        .values(chunk)
+                        .on_conflict(schema::trains::id)
+                        .do_update()
+                        .set((
+                            date.eq(excluded(date)),
+                            number.eq(excluded(number)),
+                            comm.eq(excluded(comm)),
+                            name.eq(excluded(name)),
+                            category.eq(excluded(category)),
+                            route.eq(excluded(route)),
+                        ))
                         .execute(&mut self.conn)
-                        .with_err_msg("could not update train")?;
+                        .with_err_msg("could not update trains")?;
                 }
             });
         }
 
         if !vehicles_update.is_empty() {
-            timed!("  re-insert vehicles", {
-                for (train, vehicles) in vehicles_update {
-                    diesel::delete(schema::vehicles::table)
-                        .filter(schema::vehicles::train.eq(&train))
-                        .execute(&mut self.conn)
-                        .with_err(|| error!("could not remove vehicles of train {train}"))?;
-                    diesel::insert_into(schema::vehicles::table)
-                        .values(&vehicles)
-                        .execute(&mut self.conn)
-                        .with_err_msg("could not insert vehicles")?;
-                }
+            timed!("  remove stale vehicles", {
+                let trains = vehicles_update.keys().collect::<Vec<_>>();
+
+                diesel::delete(schema::vehicles::table)
+                    .filter(schema::vehicles::train.eq_any(&trains))
+                    .execute(&mut self.conn)
+                    .with_err(|| error!("could not remove vehicles"))?;
+            });
+
+            timed!("  re-insert updated vehicles", {
+                let vehicles = vehicles_update.values().flatten().collect::<Vec<_>>();
+
+                diesel::insert_into(schema::vehicles::table)
+                    .values(vehicles)
+                    .execute(&mut self.conn)
+                    .with_err_msg("could not insert vehicles")?;
             });
         }
 
         if !insert.is_empty() {
+            use schema::trains::*;
             timed!("  insert trains", {
                 diesel::insert_into(schema::trains::table)
                     .values(&insert)
+                    .on_conflict(schema::trains::id)
+                    .do_update()
+                    .set((
+                        date.eq(excluded(date)),
+                        number.eq(excluded(number)),
+                        comm.eq(excluded(comm)),
+                        name.eq(excluded(name)),
+                        category.eq(excluded(category)),
+                        route.eq(excluded(route)),
+                    ))
                     .execute(&mut self.conn)
                     .with_err_msg("could not insert trains")?;
             });
