@@ -6,10 +6,12 @@ mod compress;
 mod ftp;
 mod output;
 
-pub fn download(output_dir: &Path, password: &str) -> Result<(), Error> {
-    let file = ftp::download(output_dir, password).with_err_msg("ftp download failed")?;
+pub fn download(output_dir: &Path, password: &str, quiet: bool) -> Result<(), Error> {
+    let file = ftp::download(output_dir, password, quiet).with_err_msg("ftp download failed")?;
     let Some(file) = file else {
-        eprintln!("file already exists");
+        if !quiet {
+            eprintln!("file already exists");
+        }
         return Ok(());
     };
 

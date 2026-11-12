@@ -35,6 +35,10 @@ enum Command {
 
         #[arg(long, help = "FTP password for KPD files.", required = true)]
         password: String,
+
+        #[arg(long)]
+        /// Suppress log messages.
+        quiet: bool,
     },
     Import {
         #[arg(help = "Target file to import (.csv.xz or .json)", required = true)]
@@ -77,8 +81,20 @@ fn main() -> Result<(), Error> {
     let args = MyArgs::parse();
 
     match args.cmd {
-        Command::Download { output, password } => {
-            timed!("download csv", download::download(&output, &password)?);
+        Command::Download {
+            output,
+            password,
+            quiet,
+        } => {
+            if quiet {
+                download::download(&output, &password, true)?
+            } else {
+                timed!(
+                    "download csv",
+                    download::download(&output, &password, false)?
+                );
+            }
+
             Ok(())
         }
         Command::Import { target } => {

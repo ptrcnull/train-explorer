@@ -8,7 +8,11 @@ use crate::{
     error::{Error, WithError as _, bail, error},
 };
 
-pub fn download(output_dir: &Path, password: &str) -> Result<Option<OutputFile>, Error> {
+pub fn download(
+    output_dir: &Path,
+    password: &str,
+    quiet: bool,
+) -> Result<Option<OutputFile>, Error> {
     let ftp_stream = NativeTlsFtpStream::connect("ftps.intercity.pl:21")
         .map_err(|err| error!("could not connect to FTP: {err}"))?;
 
@@ -72,7 +76,10 @@ pub fn download(output_dir: &Path, password: &str) -> Result<Option<OutputFile>,
 
     let mut file = OutputFile::open(&archive_dir, "KPD_Rozklad.zip")?;
     let copied = file.copy_from(&mut stream)?;
-    eprintln!("received {copied} bytes");
+
+    if !quiet {
+        eprintln!("received {copied} bytes");
+    }
 
     Ok(Some(file))
 }
