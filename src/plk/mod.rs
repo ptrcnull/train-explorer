@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use serde::{Deserialize, Deserializer};
 
 use crate::{
-    error::{Error, WithError as _},
+    error::{Error, WithError as _, bail},
     macros::timed,
 };
 
@@ -99,17 +99,18 @@ struct Response {
 }
 
 pub fn get_map_points() -> Result<HashMap<u32, MapObject>, Error> {
-    let client = reqwest::blocking::Client::new();
-
     let body: String = timed!("fetch plk stops", {
-        let res = client
-            .get("https://skrj.plk-sa.pl/kalkulacja/js/PLKMapData_2024_2025.js.php")
-            .send()
-            .with_err_msg("http error")?
-            .error_for_status()
-            .with_err_msg("unexpected status")?;
+        let res = ureq::get("https://skrj.plk-sa.pl/kalkulacja/js/PLKMapData_2024_2025.js.php")
+            .call()
+            .with_err_msg("http error")?;
 
-        res.text().with_err_msg("could not get response")?
+        if !res.status().is_success() {
+            bail!("HTTP error: {}", res.status());
+        }
+
+        res.into_body()
+            .read_to_string()
+            .with_err_msg("could not get response")?
     });
 
     let response: Response = timed!("parse plk stops", {
