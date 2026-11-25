@@ -7,25 +7,29 @@ use diesel::{
 use diesel_migrations::{EmbeddedMigrations, MigrationHarness as _, embed_migrations};
 
 use crate::{
-    db::models::{NewStop, Stop},
     error::{Error, WithError as _, bail, error},
     kpd::{self, Timetables},
     macros::timed,
     plk::MapObject,
 };
 
-mod kpd_dates;
-mod models;
-mod query;
 mod schema;
 
-pub use models::Vehicle;
-pub use query::RouteItem;
+mod kpd_date;
+mod route;
+mod stop;
+mod stop_event;
+mod stop_time;
+mod train;
+mod vehicle;
 
-use models::{
-    NewRoute, NewStopEvent, NewStopTime, NewVehicle, Route, RouteStop, StopEvent, StopTime, Train,
-    TrainRef,
-};
+pub use route::models::{NewRoute, Route, RouteStop};
+pub use route::query::RouteItem;
+pub use stop::models::{NewStop, Stop};
+pub use stop_event::models::{NewStopEvent, StopEvent};
+pub use stop_time::models::{NewStopTime, StopTime};
+pub use train::models::{Train, TrainRef};
+pub use vehicle::models::{NewVehicle, Vehicle};
 
 pub const MIGRATIONS: EmbeddedMigrations = embed_migrations!("migrations");
 
@@ -186,7 +190,7 @@ impl Database {
         routes: &HashMap<i32, kpd::Route>,
     ) -> Result<HashMap<i32, i32>, Error> {
         let existing = schema::routes::table
-            .load::<models::Route>(&mut self.conn)
+            .load::<Route>(&mut self.conn)
             .with_err_msg("could not get routes from db")?;
 
         let existing_set = existing

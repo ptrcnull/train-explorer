@@ -5,9 +5,8 @@ use diesel::{
     RunQueryDsl, alias,
 };
 
+use crate::db::{Database, schema};
 use crate::error::{Error, WithError as _, error};
-
-use super::{Database, schema};
 
 impl Database {
     pub fn get_routes<I: IntoIterator<Item = i32>>(
@@ -55,6 +54,7 @@ impl Database {
         Ok(routes)
     }
 
+    #[allow(unused)]
     pub fn get_route(&mut self, route_id: i32) -> Result<Vec<RouteItem>, Error> {
         let mut routes = self.get_routes([route_id])?;
         let route = routes.remove(&route_id).with_err_msg("route not found")?;

@@ -1,18 +1,9 @@
-use diesel::{QueryDsl as _, RunQueryDsl as _, prelude::Insertable};
+use diesel::{QueryDsl as _, RunQueryDsl as _};
 
-use crate::{
-    db::schema,
-    error::{Error, WithError as _},
-};
+use crate::db::{Database, schema};
+use crate::error::{Error, WithError as _};
 
-use super::Database;
-
-#[derive(Insertable)]
-#[diesel(table_name = crate::db::schema::kpd_dates)]
-#[diesel(check_for_backend(diesel::sqlite::Sqlite))]
-struct KpdDate<'a> {
-    pub id: &'a str,
-}
+use super::models::KpdDate;
 
 impl Database {
     pub fn get_kpd_dates(&mut self) -> Result<Vec<String>, Error> {
