@@ -8,6 +8,7 @@ mod error;
 mod import;
 mod kpd;
 mod macros;
+mod pdp;
 mod plk;
 mod server;
 
@@ -15,6 +16,7 @@ use crate::{
     db::Database,
     error::{Error, WithError as _, bail},
     macros::timed,
+    pdp::PdpCommand,
     server::run_server,
 };
 
@@ -76,6 +78,8 @@ enum DebugCommand {
         #[arg(long, help = "File to save the JSON data into")]
         output: Option<PathBuf>,
     },
+
+    Pdp(PdpCommand),
 }
 
 fn main() -> Result<(), Error> {
@@ -151,6 +155,7 @@ fn main() -> Result<(), Error> {
 
                 Ok(())
             }
+            DebugCommand::Pdp(cmd) => cmd.run(),
         },
     }
 }
