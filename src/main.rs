@@ -51,6 +51,11 @@ enum Command {
         date: Option<String>,
     },
     UpdatePlkStops,
+    UpdatePdpStops {
+        /// Token to access PDP API
+        #[arg(long, env = "PDP_TOKEN")]
+        token: String,
+    },
     Serve {
         #[arg(
             long,
@@ -127,6 +132,8 @@ fn main() -> Result<(), Error> {
 
             db.insert_plk_stops(stops)
         }
+        Command::UpdatePdpStops { token } => pdp::update_pdp_stops(token),
+
         Command::Serve { bind } => run_server(&bind),
 
         Command::Debug { cmd } => match cmd {

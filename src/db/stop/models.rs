@@ -3,6 +3,7 @@ use diesel::prelude::*;
 #[derive(Insertable, Queryable, Selectable, AsChangeset, Identifiable, Debug)]
 #[diesel(table_name = crate::db::schema::stops)]
 #[diesel(check_for_backend(diesel::sqlite::Sqlite))]
+#[diesel(treat_none_as_default_value = false)]
 pub struct Stop {
     pub id: i32,
     pub epa: i32,
