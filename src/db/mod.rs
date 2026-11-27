@@ -25,7 +25,7 @@ mod vehicle;
 
 pub use route::models::{NewRoute, Route, RouteStop};
 pub use route::query::RouteItem;
-pub use stop::models::{NewStop, Stop};
+pub use stop::models::Stop;
 pub use stop_event::models::{NewStopEvent, StopEvent};
 pub use stop_time::models::{NewStopTime, StopTime};
 pub use train::models::{Train, TrainRef};
@@ -69,15 +69,16 @@ impl Database {
         let mut update = vec![];
 
         for (id, stop) in stops {
-            let new_stop = NewStop {
+            let new_stop = Stop {
                 id: *id,
-                epa: Some(stop.epa.unwrap_or_default()),
-                hafas: Some(stop.hafas.unwrap_or_default()),
+                epa: stop.epa,
+                hafas: stop.hafas,
                 kpd_name: stop.name.clone(),
+                plk_name: None,
             };
 
             if let Some(stop) = existing.get(id) {
-                if new_stop != stop {
+                if &new_stop != stop {
                     update.push(new_stop);
                 }
             } else {
@@ -94,19 +95,13 @@ impl Database {
 
         if !update.is_empty() {
             timed!("  update stops", {
-                for stop in update {
-                    stop.save_changes::<Stop>(&mut self.conn)
-                        .with_err_msg("could not update stop")?;
-                }
+                self.save_stops(update)?;
             });
         }
 
         if !insert.is_empty() {
             timed!("  insert stops", {
-                diesel::insert_into(schema::stops::table)
-                    .values(&insert)
-                    .execute(&mut self.conn)
-                    .with_err_msg("could not insert stops")?;
+                self.save_stops(insert)?;
             });
         }
 

@@ -38,8 +38,8 @@ pub fn update_pdp_stops(token: String) -> Result<(), Error> {
         let Some(mut stop) = existing.remove(&station.id) else {
             let stop = Stop {
                 id: station.id,
-                epa: 0,
-                hafas: 0,
+                epa: None,
+                hafas: None,
                 kpd_name: station.name,
                 plk_name: None,
             };

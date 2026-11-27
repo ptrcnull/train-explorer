@@ -1,0 +1,4 @@
+ALTER TABLE stops ALTER COLUMN epa DROP NOT NULL;
+ALTER TABLE stops ALTER COLUMN hafas DROP NOT NULL;
+UPDATE stops SET epa = NULL WHERE epa = 0;
+UPDATE stops SET hafas = NULL WHERE hafas = 0;
