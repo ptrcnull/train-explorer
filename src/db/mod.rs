@@ -4,7 +4,6 @@ use diesel::{
     Connection as _, ExpressionMethods, RunQueryDsl, SaveChangesDsl, SqliteConnection,
     upsert::excluded,
 };
-use diesel_migrations::{EmbeddedMigrations, MigrationHarness as _, embed_migrations};
 
 use crate::{
     error::{Error, WithError as _, bail, error},
@@ -13,6 +12,7 @@ use crate::{
     plk::MapObject,
 };
 
+mod migrate;
 mod schema;
 
 mod kpd_date;
@@ -31,8 +31,6 @@ pub use stop_time::models::{NewStopTime, StopTime};
 pub use train::models::{Train, TrainRef};
 pub use vehicle::models::{NewVehicle, Vehicle};
 
-pub const MIGRATIONS: EmbeddedMigrations = embed_migrations!("migrations");
-
 pub struct Database {
     conn: SqliteConnection,
 }
@@ -48,13 +46,15 @@ impl Database {
     pub fn connect() -> Result<Self, Error> {
         let database_url =
             std::env::var("DATABASE_URL").with_err_msg("DATABASE_URL must be set")?;
-        let mut conn = SqliteConnection::establish(&database_url)
+
+        let conn = SqliteConnection::establish(&database_url)
             .with_err_msg("Error connecting to database")?;
 
-        conn.run_pending_migrations(MIGRATIONS)
-            .map_err(|err| error!("could not run migrations: {err}"))?;
+        let mut db = Self { conn };
 
-        Ok(Self { conn })
+        db.run_migrations()?;
+
+        Ok(db)
     }
 
     pub fn insert_stops(&mut self, stops: &HashMap<i32, kpd::Stop>) -> Result<(), Error> {
