@@ -7,6 +7,10 @@ pub struct Route {
     pub id: i32,
     pub hash_lo: i32,
     pub hash_hi: i32,
+
+    pub last_stop: i32,
+    pub first_passenger_stop: i32,
+    pub last_passenger_stop: i32,
 }
 
 impl PartialEq<NewRoute> for Route {
@@ -21,6 +25,10 @@ impl PartialEq<NewRoute> for Route {
 pub struct NewRoute {
     pub hash_lo: i32,
     pub hash_hi: i32,
+
+    pub last_stop: i32,
+    pub first_passenger_stop: i32,
+    pub last_passenger_stop: i32,
 }
 
 #[derive(Insertable, Queryable, Selectable)]

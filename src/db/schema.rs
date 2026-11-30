@@ -38,6 +38,9 @@ diesel::table! {
         id -> Integer,
         hash_lo -> Integer,
         hash_hi -> Integer,
+        last_stop -> Integer,
+        first_passenger_stop -> Integer,
+        last_passenger_stop -> Integer,
     }
 }
 

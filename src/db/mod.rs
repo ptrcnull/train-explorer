@@ -246,7 +246,28 @@ impl Database {
             .map(|(local_id, route)| -> Result<_, Error> {
                 let hash = split_u64(route.get_hash());
                 let (hash_hi, hash_lo) = hash;
-                let new_route = NewRoute { hash_hi, hash_lo };
+
+                let last_stop = route.0.len() as i32;
+                let first_passenger_stop = route
+                    .0
+                    .iter()
+                    .position(|stop| stop.passenger)
+                    .unwrap_or_default() as i32;
+                let last_passenger_stop = route
+                    .0
+                    .iter()
+                    .enumerate()
+                    .filter_map(|(i, stop)| if stop.passenger { Some(i) } else { None })
+                    .last()
+                    .unwrap_or_default() as i32;
+
+                let new_route = NewRoute {
+                    hash_hi,
+                    hash_lo,
+                    last_stop,
+                    first_passenger_stop,
+                    last_passenger_stop,
+                };
                 let stops = route
                     .0
                     .iter()
