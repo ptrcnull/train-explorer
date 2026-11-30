@@ -1,0 +1,25 @@
+search-options {
+	display: none;
+	flex-direction: column;
+	position: absolute;
+	z-index: 10000000;
+}
+
+search-options:has(search-option) {
+	border: 1px solid black;
+	border-top: none;
+	box-shadow: 5px 5px 10px rgba(0, 0, 0, 0.5);
+}
+
+search-option {
+	background-color: white;
+	color: black;
+	border-top: solid 1px gray;
+	padding: 0.2rem;
+}
+
+search-option:hover {
+	background-color: hsl(238 100 68.2);
+	color: white;
+	cursor: pointer;
+}

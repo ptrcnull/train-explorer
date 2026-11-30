@@ -1,0 +1,50 @@
+use maud::{Markup, html};
+
+use crate::{paths, types::train::DetailedTrain};
+
+pub fn header(train: &DetailedTrain) -> Markup {
+    html! {
+        nav-side {}
+        nav-main {
+            (&train.category) " " (&train.comm)
+
+            @if let Some(name) = &train.name {
+                " " (name)
+            }
+
+             " (" (&train.number) ")"
+        }
+        nav-side {
+            a href="." {
+                span.material-icons { "refresh" }
+            }
+        }
+    }
+}
+
+pub fn train_details(train: &DetailedTrain) -> Markup {
+    html! {
+        @for stop in &train.stops {
+            stop-row .passenger[stop.passenger] {
+                stop-times .scheduled {
+                    time-arrival {
+                        (&stop.arrival.time)
+                    }
+                    time-departure {
+                        (&stop.departure.time)
+                    }
+                }
+                stop-times .actual {
+                    time-arrival {}
+                    time-departure {}
+                }
+
+                stop-name {
+                    a href=(paths::stop::link(&stop.name)) {
+                        (&stop.name)
+                    }
+                }
+            }
+        }
+    }
+}

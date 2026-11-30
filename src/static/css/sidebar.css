@@ -1,0 +1,39 @@
+aside {
+    height: 100%;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+sidebar-logo {
+    height: calc(3rem - 1px);
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+sidebar-items {
+    height: 100%;
+
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    padding: 0rem 1rem;
+
+    border-right: 1px solid var(--separator);
+
+    & a {
+        width: 100%;
+        padding: 1rem;
+        cursor: pointer;
+
+        &:hover {
+            background-color: var(--hover);
+            transition: 0.2s;
+        }
+    }
+}

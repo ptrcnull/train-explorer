@@ -1,0 +1,48 @@
+use maud::{Markup, html};
+
+use crate::{paths, types::departure::Departure};
+
+pub fn header() -> Markup {
+    html! {
+        form action="/departures" {
+            input type="text" name="stop" placeholder="Search stations...";
+        }
+    }
+}
+
+pub fn departures(deps: &[Departure]) -> Markup {
+    html! {
+        @for dep in deps {
+            train-row {
+                train-comm {
+                    a href=(paths::train::link(&dep.id)) {
+                        (&dep.comm)
+                    }
+                }
+                train-heading {
+                    train-remarks {
+                        @if let Some(name) = &dep.name {
+                            (name)
+                        }
+                    }
+                    train-headsign {
+                        (&dep.headsign)
+                    }
+                }
+                train-departure {
+                    departure-planned {
+                        (&dep.planned)
+                    }
+                    departure-actual {
+                        (dep.actual.as_deref().unwrap_or_default())
+                    }
+                    departure-platform {
+                        @if let Some(platform) = &dep.platform {
+                            (platform)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -7,15 +7,17 @@ use std::{
 use chrono::{Days, Utc};
 use common::paths;
 use rouille::{Request, Response, router};
-use rouille_util::try_or_error;
-
-mod v1;
+use rouille_util::{load_file, script, style, try_or_error};
 
 use crate::{
     compat::{JResponse, get_trains_for_date},
     db::Database,
     error::Error,
 };
+
+mod pages;
+
+pub mod v1;
 
 pub fn run_server(bind: &str) -> Result<(), Error> {
     let server = Server::new()?;
@@ -55,6 +57,39 @@ impl Server {
 
     fn serve(&self, request: &Request) -> Response {
         router!(request,
+            // new frontend
+            (GET) ["/"] => pages::front_page(),
+            (GET) ["/departures"] => {
+                if let Some(stop) = request.get_param("stop") {
+                    Response::redirect_308(paths::stop::link(&stop))
+                } else {
+                    Response::redirect_308("/")
+                }
+            },
+            (GET) [paths::stop::pat, stop: String] => pages::departures(&self.database, stop),
+            (GET) [paths::train::pat, number: String] => pages::train(&self.database, None, number),
+            (GET) [paths::train_with_date::pat, number: String, date: String] => pages::train(&self.database, Some(date), number),
+
+            (GET) ["/css/main.css"] => style!("../static/css/main.css"),
+            (GET) ["/css/departures.css"] => style!("../static/css/departures.css"),
+            (GET) ["/css/icons.css"] => style!("../static/css/icons.css"),
+            (GET) ["/css/navbar.css"] => style!("../static/css/navbar.css"),
+            // (GET) ["/css/options.css"] => style!("../static/css/options.css"),
+            (GET) ["/css/select.css"] => style!("../static/css/select.css"),
+            (GET) ["/css/sidebar.css"] => style!("../static/css/sidebar.css"),
+            (GET) ["/css/train.css"] => style!("../static/css/train.css"),
+
+            (GET) ["/js/main.js"] => script!("../static/js/main.js"),
+            (GET) ["/js/select.js"] => script!("../static/js/select.js"),
+
+            (GET) ["/js/client/client.js"] => script!("../../client/pkg/client.js"),
+            (GET) ["/js/client/client_bg.wasm"] => Response::from_data("application/wasm", load_file!("../../client/pkg/client_bg.wasm")),
+            (GET) ["/js/client/snippets/client-cda1b8d006d10648/inline0.js"] => script!("../../client/pkg/snippets/client-cda1b8d006d10648/inline0.js"),
+
+            (GET) ["/js/components/searchBox.js"] => script!("../static/js/components/searchBox.js"),
+
+            (GET) ["/fonts/MaterialIcons.woff2"] => Response::from_data("font/woff2", load_file!("../static/fonts/MaterialIcons.woff2")),
+
             // "api"
             (GET) ["/output/{filename}", filename: String] => {
                 self.generate_json(filename.strip_suffix(".json").unwrap_or(&filename))
@@ -72,7 +107,15 @@ impl Server {
 
             (GET) [paths::v1_trains_train::pat, train: String] => v1::train::get_train(&self.database, &train),
 
-            _ => Response::empty_404()
+            (GET) [paths::v1_trains_train::pat, train: String] => v1::train::get_train(&self.database, &train),
+
+            _ => {
+                if request.header("accept").is_some_and(|hdr| hdr.contains("text/html")) {
+                    return pages::not_found_page().with_status_code(404);
+                }
+
+                Response::empty_404()
+            }
         )
     }
 

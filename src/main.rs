@@ -15,7 +15,7 @@ mod server;
 
 use crate::{
     db::Database,
-    error::{Error, bail},
+    error::{Error, WithError as _, bail},
     macros::timed,
     server::run_server,
 };
@@ -122,4 +122,34 @@ fn main() -> Result<(), Error> {
 
         Command::Debug { cmd } => cmd.run(),
     }
+}
+
+pub fn update_plk_stops() -> Result<(), Error> {
+    let mut db = Database::connect()?;
+    let mut existing = db.get_stops()?;
+
+    let new_points = plk::get_map_points()?;
+
+    let mut update = vec![];
+
+    for stop in new_points.into_values() {
+        let id = stop.object_id as i32;
+        let name = Some(stop.name);
+
+        if let Some(mut existing) = existing.remove(&id)
+            && existing.plk_name != name
+        {
+            existing.plk_name = name;
+            update.push(existing);
+        }
+    }
+
+    if !update.is_empty() {
+        timed!("update stops", {
+            db.save_stops(update)
+                .with_err_msg("could not update stops with PLK names")?;
+        });
+    }
+
+    Ok(())
 }

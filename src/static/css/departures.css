@@ -1,0 +1,54 @@
+train-row {
+    display: flex;
+    flex-direction: row;
+    border-bottom: 1px solid var(--separator);
+    padding: 0.2rem 0.5rem;
+}
+
+train-comm {
+    width: 8rem;
+    font-size: 1.5rem;
+}
+
+train-heading {
+    flex: 1;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+train-remarks {
+
+}
+
+train-remarks:empty:before {
+    content: "\200b";
+}
+
+train-headsign {
+    font-size: 2rem;
+}
+
+train-departure {
+    display: flex;
+    flex-direction: column;
+    align-items: end;
+
+     & > *:empty:before {
+         content: "\200b";
+     }
+}
+
+/*train-header {
+    display: flex;
+    flex-direction: column;
+}
+
+train-category {
+    font-weight: bold;
+}
+
+train-origin, train-destination {
+    font-weight: bold;
+}*/

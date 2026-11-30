@@ -1,0 +1,60 @@
+nav:has(train-name) {
+    display: flex;
+    flex-direction: row;
+
+    & side-buttons {
+        flex: 1;
+
+        display: flex;
+        flex-direction: row;
+
+        &:first-child {
+            justify-content: start;
+        }
+        &:last-child {
+            justify-content: end;
+        }
+    }
+
+    & train-name {
+        flex: 4;
+
+        text-align: center;
+    }
+}
+
+stop-row {
+    display: flex;
+    flex-direction: row;
+    border-bottom: 1px solid var(--separator);
+    padding: 0.2rem 0.5rem;
+
+    align-items: center;
+
+    &.passenger {
+        & stop-name {
+            font-weight: bold;
+        }
+    }
+
+    &:not(.passenger) {
+        opacity: 0.8;
+        background: rgba(0, 0, 0, 0.1);
+    }
+}
+
+stop-times {
+    width: 5rem;
+
+    display: flex;
+    flex-direction: column;
+}
+
+stop-name {
+    flex: 1;
+
+    & a {
+        text-decoration: none;
+        color: var(--main-fg);
+    }
+}
