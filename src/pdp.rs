@@ -77,8 +77,8 @@ pub struct PdpCommand {
 
 #[derive(Subcommand)]
 enum PdpSubcommand {
-    GetPdpSchedules,
-    GetPdpOperations,
+    GetSchedules,
+    GetOperations,
 }
 
 impl PdpCommand {
@@ -86,14 +86,14 @@ impl PdpCommand {
         let client = PDPClient::new(self.token, USER_AGENT.to_owned());
 
         match self.cmd {
-            PdpSubcommand::GetPdpSchedules => {
+            PdpSubcommand::GetSchedules => {
                 let mut opts = SchedulesOptions::default();
                 opts.carriers_include = vec!["IC".to_owned()];
                 dbg!(client.schedules(&opts))
                     .map(|_res| ())
                     .with_err_msg("could not get schedules")
             }
-            PdpSubcommand::GetPdpOperations => {
+            PdpSubcommand::GetOperations => {
                 let mut opts = OperationsOptions::default();
                 opts.carriers_include = vec!["IC".to_owned()];
                 dbg!(client.operations(&opts))
