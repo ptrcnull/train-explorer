@@ -54,7 +54,7 @@ impl DebugCommand {
             }
             DebugCommand::GetTrainsJson { date, output } => {
                 let mut db = Database::connect()?;
-                let trains = crate::server::get_trains_for_date(&mut db, &date)?;
+                let trains = crate::compat::get_trains_for_date(&mut db, &date)?;
 
                 to_json(&trains, output)?;
 
