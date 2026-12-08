@@ -26,7 +26,7 @@ pub fn header(train: &DetailedTrain) -> Markup {
              " (" (&train.number) ")"
         }
         nav-side {
-            a href="." {
+            a href="" {
                 span.material-icons { "refresh" }
             }
         }
