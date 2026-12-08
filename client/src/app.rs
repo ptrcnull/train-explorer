@@ -5,7 +5,7 @@ use wasm_bindgen::{
 use web_sys::{Element, Event, HtmlAnchorElement, window};
 
 use crate::{
-    error::{Error, WithError},
+    error::{Error, WithError, error},
     views::{departures::DeparturesView, not_found::NotFoundView, train::TrainView},
 };
 
@@ -64,16 +64,36 @@ impl App {
                 .map_err(Error::from)
                 .with_err_msg("link is not an element")?;
 
-            let callback = Closure::<dyn Fn(Event)>::new(move |ev: Event| {
-                // let app = window().unwrap().get("app").unwrap();
-                ev.prevent_default();
-                let target = ev.target().unwrap();
-                let elem: HtmlAnchorElement = target.dyn_into().unwrap();
-                let href = elem.get_attribute("href").unwrap();
-                navigate(&href);
-                // app.navigate(&href).unwrap();
-                // app_ref.navigate("/");
-            });
+            let callback = Closure::<dyn Fn(Event) -> Result<(), JsValue>>::new(
+                move |ev: Event| -> Result<(), JsValue> {
+                    ev.prevent_default();
+                    let target = ev.target().with_err_msg("could not get target")?;
+
+                    let mut target: Element = target
+                        .dyn_into()
+                        .map_err(|err| error!("target is not an element: {err:?}"))?;
+
+                    while !target.is_instance_of::<HtmlAnchorElement>() {
+                        target = target
+                            .parent_element()
+                            .with_err_msg("top of the tree reached without finding <a>")?;
+                    }
+
+                    let elem: HtmlAnchorElement = target
+                        .dyn_into()
+                        .map_err(|err| error!("target is not an HtmlAnchorElement: {err:?}"))?;
+
+                    let href = elem
+                        .get_attribute("href")
+                        .with_err_msg("target does not have a href")?;
+
+                    navigate(&href);
+                    // app.navigate(&href).unwrap();
+                    // app_ref.navigate("/");
+                    //
+                    Ok(())
+                },
+            );
 
             if let Some(href) = elem.get_attribute("href")
                 && href.starts_with('/')
