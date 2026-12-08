@@ -1,0 +1,7 @@
+#![allow(non_upper_case_globals)]
+
+#[http_paths::paths]
+mod paths {
+    static v1_stops_all: &str = "/api/v1/stops";
+    static v1_stops_search: &str = "/api/v1/stops/{search}";
+}

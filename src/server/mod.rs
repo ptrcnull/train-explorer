@@ -5,8 +5,11 @@ use std::{
 };
 
 use chrono::{Days, Utc};
+use common::paths;
 use rouille::{Request, Response, router};
 use rouille_util::try_or_error;
+
+mod v1;
 
 use crate::{
     compat::{JResponse, get_trains_for_date},
@@ -56,6 +59,11 @@ impl Server {
                 self.generate_json(filename.strip_suffix(".json").unwrap_or(&filename))
             },
             (GET) ["/api/dates"] => self.get_date_list(),
+
+            // api v1
+            (GET) [paths::v1_stops_all::pat] => v1::stops::get_all_stops(&self.database),
+            (GET) [paths::v1_stops_search::pat, search: String] => v1::stops::get_stops(&self.database, search),
+
             _ => Response::empty_404()
         )
     }
