@@ -7,6 +7,7 @@
 
 :root {
     --main-fg: #000000;
+    --main-fg-accent: rgba(0, 0, 128);
 }
 
 @media (prefers-color-scheme: dark) {
