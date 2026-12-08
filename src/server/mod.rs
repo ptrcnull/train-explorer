@@ -55,14 +55,17 @@ impl Server {
 
     fn serve(&self, request: &Request) -> Response {
         router!(request,
+            // "api"
             (GET) ["/output/{filename}", filename: String] => {
                 self.generate_json(filename.strip_suffix(".json").unwrap_or(&filename))
             },
-            (GET) ["/api/dates"] => self.get_date_list(),
 
             // api v1
             (GET) [paths::v1_stops_all::pat] => v1::stops::get_all_stops(&self.database),
             (GET) [paths::v1_stops_search::pat, search: String] => v1::stops::get_stops(&self.database, search),
+
+            (GET) [paths::v1_dates::pat] => v1::dates::get_list(&self.database),
+            (GET) [paths::v1_dates_date::pat, date: String] => v1::dates::get_trains(&self.database, &date),
 
             _ => Response::empty_404()
         )
@@ -78,12 +81,5 @@ impl Server {
         let response = try_or_error!(get_trains_for_date(&mut db, filename));
 
         Response::json(&response)
-    }
-
-    fn get_date_list(&self) -> Response {
-        let mut db = self.database.lock().unwrap();
-        let mut dates = try_or_error!(db.get_all_dates());
-        dates.sort();
-        Response::json(&dates)
     }
 }
