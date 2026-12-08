@@ -1,3 +1,8 @@
+
+
+
+use common::fragments;
+
 use web_sys::Element;
 
 use crate::{api::ApiClient, error::Error, set_title};
@@ -23,14 +28,12 @@ impl DeparturesView {
 
         let api = ApiClient::new();
 
-        let train = api.departures(&self.stop).await?;
+        let deps = api.departures(&self.stop).await?;
 
-        let main = common::fragments::departures::departures(&train);
-        let nav = common::fragments::departures::header();
+        let text = fragments::departures::page(&deps);
 
         self.el.class_list().remove_1("disabled")?;
-        self.el.navbar.set_inner_html(&nav.into_string());
-        self.el.content.set_inner_html(&main.into_string());
+        self.el.set_inner_html(&text.into_string());
 
         Ok(())
     }

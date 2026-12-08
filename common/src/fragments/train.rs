@@ -2,6 +2,17 @@ use maud::{Markup, html};
 
 use crate::{paths, types::train::DetailedTrain};
 
+pub fn page(train: &DetailedTrain) -> Markup {
+    html! {
+        nav {
+            (header(train))
+        }
+        article {
+            (train_details(train))
+        }
+    }
+}
+
 pub fn header(train: &DetailedTrain) -> Markup {
     html! {
         nav-side {}

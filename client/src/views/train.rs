@@ -26,12 +26,10 @@ impl TrainView {
 
         set_title(&format!("{} – trains.ptrc.gay", train.comm));
 
-        let nav = fragments::train::header(&train);
-        let main = fragments::train::train_details(&train);
+        let text = fragments::train::page(&train);
 
         self.el.class_list().remove_1("disabled")?;
-        self.el.navbar.set_inner_html(&nav.into_string());
-        self.el.content.set_inner_html(&main.into_string());
+        self.el.set_inner_html(&text.into_string());
 
         Ok(())
     }

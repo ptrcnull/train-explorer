@@ -69,19 +69,9 @@ pub fn not_found_page() -> Response {
 pub fn departures(db: &Mutex<Database>, station: String) -> Response {
     let deps = try_or_error!(v1::departures::get_raw(db, &station));
 
-    let header = fragments::departures::header();
-    let main = fragments::departures::departures(&deps);
-
     let text = page(
         &format!("{station} – trains"),
-        html! {
-            nav {
-                (header)
-            }
-            article {
-                (main)
-            }
-        },
+        fragments::departures::page(&deps),
     );
 
     Response::html(text)
@@ -98,19 +88,9 @@ pub fn train(db: &Mutex<Database>, date: Option<String>, id: String) -> Response
 
     let train = try_or_error!(v1::train::find_train(db, &date, &id));
 
-    let header = fragments::train::header(&train);
-    let main = fragments::train::train_details(&train);
-
     let text = page(
         &format!("{} – trains", train.comm),
-        html! {
-            nav {
-                (header)
-            }
-            article {
-                (main)
-            }
-        },
+        fragments::train::page(&train),
     );
 
     Response::html(text)

@@ -2,6 +2,17 @@ use maud::{Markup, html};
 
 use crate::{paths, types::departure::Departure};
 
+pub fn page(deps: &[Departure]) -> Markup {
+    html! {
+        nav {
+            (header())
+        }
+        article {
+            (departures(deps))
+        }
+    }
+}
+
 pub fn header() -> Markup {
     html! {
         form action="/departures" {
