@@ -14,8 +14,10 @@ pub fn update_pdp_stops(token: String) -> Result<(), Error> {
     let mut existing = db.get_stops()?;
 
     let client = PDPClient::new(token, USER_AGENT.to_owned());
-    let mut opts = StationsOptions::default();
-    opts.page_size = Some(5000);
+    let mut opts = StationsOptions {
+        page_size: Some(5000),
+        ..Default::default()
+    };
 
     let mut new_stations = vec![];
 
@@ -87,15 +89,19 @@ impl PdpCommand {
 
         match self.cmd {
             PdpSubcommand::GetSchedules => {
-                let mut opts = SchedulesOptions::default();
-                opts.carriers_include = vec!["IC".to_owned()];
+                let opts = SchedulesOptions {
+                    carriers_include: vec!["IC".to_owned()],
+                    ..Default::default()
+                };
                 dbg!(client.schedules(&opts))
                     .map(|_res| ())
                     .with_err_msg("could not get schedules")
             }
             PdpSubcommand::GetOperations => {
-                let mut opts = OperationsOptions::default();
-                opts.carriers_include = vec!["IC".to_owned()];
+                let opts = OperationsOptions {
+                    carriers_include: vec!["IC".to_owned()],
+                    ..Default::default()
+                };
                 dbg!(client.operations(&opts))
                     .map(|_res| ())
                     .with_err_msg("could not get operations")

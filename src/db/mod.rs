@@ -258,7 +258,7 @@ impl Database {
                     .iter()
                     .enumerate()
                     .filter_map(|(i, stop)| if stop.passenger { Some(i) } else { None })
-                    .last()
+                    .next_back()
                     .unwrap_or_default() as i32;
 
                 let new_route = NewRoute {

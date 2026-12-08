@@ -15,7 +15,7 @@ mod server;
 
 use crate::{
     db::Database,
-    error::{Error, WithError as _, bail},
+    error::{Error, bail},
     macros::timed,
     server::run_server,
 };
