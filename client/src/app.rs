@@ -96,7 +96,7 @@ impl App {
             );
 
             if let Some(href) = elem.get_attribute("href")
-                && href.starts_with('/')
+                && (href.starts_with('/') || href.is_empty())
             {
                 elem.add_event_listener_with_callback("click", callback.as_ref().unchecked_ref())
                     .map_err(Error::from)
@@ -130,11 +130,13 @@ impl App {
     }
 
     pub async fn navigate(&mut self, path: &str) -> Result<(), JsValue> {
-        self.set_url(path);
+        if !path.is_empty() {
+            self.set_url(path);
 
-        let window = window().with_err_msg("no window")?;
-        let history = window.history()?;
-        history.push_state_with_url(&JsValue::NULL, "", Some(path))?;
+            let window = window().with_err_msg("no window")?;
+            let history = window.history()?;
+            history.push_state_with_url(&JsValue::NULL, "", Some(path))?;
+        }
 
         let el = self.el.clone();
 
