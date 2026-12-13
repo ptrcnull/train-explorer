@@ -5,3 +5,5 @@ flamegraph.svg
 .env
 data.db
 data.db.bak
+
+*.sql
