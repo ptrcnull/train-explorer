@@ -4,6 +4,6 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-http-paths = { path = "../../crates/http-paths" }
+http-paths = { version = "0.1", registry-index = "sparse+https://git.ddd.rip/api/packages/ptrcnull/cargo/" }
 percent-encoding = "2.3.2"
 serde = { version = "1.0.229", features = ["derive"] }

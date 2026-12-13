@@ -863,6 +863,8 @@ dependencies = [
 [[package]]
 name = "http-paths"
 version = "0.1.0"
+source = "sparse+https://git.ddd.rip/api/packages/ptrcnull/cargo/"
+checksum = "9874c8340f87359556e90423e1bd3414ed5d57f2007b8ca81f666fdd3b99430a"
 dependencies = [
  "proc-parser 0.8.0",
  "proc-template 0.8.0",
