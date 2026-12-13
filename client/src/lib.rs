@@ -1,5 +1,10 @@
+use std::collections::HashMap;
+
 use wasm_bindgen::prelude::*;
-use web_sys::js_sys::Date;
+use web_sys::{
+    Element,
+    js_sys::{Date, JSON},
+};
 
 mod api;
 mod app;
@@ -7,6 +12,8 @@ mod console;
 mod error;
 mod hydrate;
 mod views;
+
+use error::{Error, WithError as _};
 
 #[wasm_bindgen(start)]
 fn run() -> Result<(), JsValue> {
@@ -26,4 +33,27 @@ pub fn set_title(text: &str) {
 
 pub fn get_current_date() -> String {
     String::from(Date::new_0().to_json())
+}
+
+pub fn get_data(element: &Element) -> Result<Option<HashMap<String, String>>, Error> {
+    let Some(script) = element
+        .query_selector("script")
+        .map_err(Error::from)
+        .with_err_msg("could not query selector")?
+    else {
+        return Ok(None);
+    };
+
+    let Some(content) = script.text_content() else {
+        return Ok(None);
+    };
+
+    let parsed = JSON::parse(&content)
+        .map_err(Error::from)
+        .with_err_msg("could not parse JSON")?;
+
+    let data =
+        serde_wasm_bindgen::from_value(parsed).with_err_msg("could not parse into HashMap")?;
+
+    Ok(Some(data))
 }

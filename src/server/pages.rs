@@ -1,14 +1,18 @@
-use std::sync::Mutex;
+use std::{collections::HashMap, sync::Mutex};
 
 use chrono::Utc;
 use common::fragments;
-use maud::{DOCTYPE, Markup, html};
+use maud::{DOCTYPE, Markup, PreEscaped, html};
 use rouille::Response;
 use rouille_util::try_or_error;
 
 use crate::{db::Database, server::v1};
 
-fn page(title: &str, markup: Markup) -> Markup {
+fn page_with_data(
+    title: &str,
+    markup: Markup,
+    data: Option<&HashMap<&'static str, &String>>,
+) -> Markup {
     html!(
         (DOCTYPE)
         html lang="en" {
@@ -23,12 +27,22 @@ fn page(title: &str, markup: Markup) -> Markup {
                 (sidebar())
                 main {
                     (markup)
+
+                    @if let Ok(data) = serde_json::to_string(&data) {
+                        script type="application/json" {
+                            (PreEscaped(data))
+                        }
+                    }
                 }
 
                 script type="module" src="/js/main.js" {};
             }
         }
     )
+}
+
+fn page(title: &str, markup: Markup) -> Markup {
+    page_with_data(title, markup, None)
 }
 
 fn sidebar() -> Markup {
@@ -83,14 +97,18 @@ fn get_today() -> String {
     now.date_naive().to_string()
 }
 
-pub fn train(db: &Mutex<Database>, date: Option<String>, id: String) -> Response {
+pub fn train(db: &Mutex<Database>, date: Option<String>, num: String) -> Response {
     let date = date.unwrap_or_else(get_today);
 
-    let train = try_or_error!(v1::train::find_train(db, &date, &id));
+    let train = try_or_error!(v1::train::find_train(db, &date, &num));
 
-    let text = page(
+    let mut data = HashMap::new();
+    data.insert("train-id", &train.id);
+
+    let text = page_with_data(
         &format!("{} – trains", train.comm),
         fragments::train::page(&train),
+        Some(&data),
     );
 
     Response::html(text)

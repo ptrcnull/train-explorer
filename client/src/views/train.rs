@@ -2,7 +2,7 @@ use common::{fragments, types::train::DetailedTrain};
 use web_sys::{Element, js_sys::Date};
 
 use crate::app::AppData;
-use crate::{api::ApiClient, error::Error, set_title, views::View};
+use crate::{api::ApiClient, error::Error, get_data, set_title, views::View};
 
 pub struct TrainView {
     el: Element,
@@ -25,14 +25,18 @@ impl TrainView {
     }
 
     fn update_params(&mut self, data: &AppData) {
-        let mut args = data.args.iter().cloned();
-        let first = args.next().unwrap_or_default();
-        let second = args.next();
-
-        let (id, date) = if first.contains('-') && first.len() == 10 {
-            (second.unwrap_or_default(), Some(first))
+        let (id, date) = if let Ok(Some(mut data)) = get_data(&self.el) {
+            (data.remove("train-id").unwrap(), None)
         } else {
-            (first, second)
+            let mut args = data.args.iter().cloned();
+            let first = args.next().unwrap_or_default();
+            let second = args.next();
+
+            if first.contains('-') && first.len() == 10 {
+                (second.unwrap_or_default(), Some(first))
+            } else {
+                (first, second)
+            }
         };
 
         self.id = id;
