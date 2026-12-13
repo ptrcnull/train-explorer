@@ -1,32 +1,99 @@
-use common::fragments;
-use wasm_bindgen::JsValue;
-use web_sys::Element;
+use common::{fragments, types::train::DetailedTrain};
+use web_sys::{Element, js_sys::Date};
 
-use crate::{api::ApiClient, set_title};
+use crate::app::AppData;
+use crate::{api::ApiClient, error::Error, set_title, views::View};
 
 pub struct TrainView {
     el: Element,
     id: String,
+    date: Option<String>,
+
+    train: Option<DetailedTrain>,
 }
 
 impl TrainView {
-    pub fn new(el: Element, params: &[String]) -> Self {
-        Self {
+    pub fn new(el: Element, data: &AppData) -> Self {
+        let mut view = Self {
             el,
-            id: params.first().cloned().unwrap_or_default(),
-        }
+            id: String::new(),
+            date: None,
+            train: None,
+        };
+        view.update_params(data);
+        view
     }
 
-    pub async fn render(&self) -> Result<(), JsValue> {
+    fn update_params(&mut self, data: &AppData) {
+        let mut args = data.args.iter().cloned();
+        let first = args.next().unwrap_or_default();
+        let second = args.next();
+
+        let (id, date) = if first.contains('-') && first.len() == 10 {
+            (second.unwrap_or_default(), Some(first))
+        } else {
+            (first, second)
+        };
+
+        self.id = id;
+        self.date = date;
+    }
+
+    fn should_refresh(&self) -> bool {
+        let Some(train) = &self.train else {
+            return true;
+        };
+
+        if let Some(date) = &self.date
+            && !train.id.starts_with(date)
+        {
+            return true;
+        }
+
+        let equal = self.id == train.comm || self.id == train.number || self.id == train.id;
+
+        !equal
+    }
+}
+
+impl View for TrainView {
+    async fn update(&mut self, data: &AppData) -> Result<(), Error> {
+        crate::console::log(&format!("update with data: {data:?}"));
+
+        self.update_params(data);
+
+        if self.should_refresh() || data.params.get("refresh").is_some_and(|v| v == "true") {
+            self.train = None;
+        }
+
+        self.render().await
+    }
+
+    async fn render(&mut self) -> Result<(), Error> {
+        if let Some(train) = &self.train {
+            let text = fragments::train::page(train);
+            self.el.set_inner_html(&text.into_string());
+            return Ok(());
+        }
+
         self.el.class_list().add_1("disabled")?;
 
         let api = ApiClient::new();
 
-        let train = api.train_by_id(&self.id).await?;
+        let train = if let Some(date) = &self.date {
+            api.train(date, &self.id).await
+        } else if !self.id.contains('-') {
+            let js_date = String::from(Date::new_0().to_json());
+            api.train(&js_date[0..10], &self.id).await
+        } else {
+            api.train_by_id(&self.id).await
+        }?;
 
         set_title(&format!("{} – trains.ptrc.gay", train.comm));
 
         let text = fragments::train::page(&train);
+
+        self.train.replace(train);
 
         self.el.class_list().remove_1("disabled")?;
         self.el.set_inner_html(&text.into_string());

@@ -1,82 +1,143 @@
-use wasm_bindgen::{JsValue, prelude::wasm_bindgen};
-use web_sys::{Element, window};
+use std::collections::HashMap;
+
+use wasm_bindgen::{
+    JsValue,
+    prelude::{Upcast, wasm_bindgen},
+};
+use web_sys::{Element, Url, UrlSearchParams, window};
 
 use crate::{
-    error::WithError as _,
+    console,
+    error::{Error, WithError as _},
     hydrate::hydrate_links,
-    views::{departures::DeparturesView, not_found::NotFoundView, train::TrainView},
+    views::{View, ViewImpl},
 };
 
 #[wasm_bindgen]
 pub struct App {
     el: Element,
-    view: String,
-    data: Vec<String>,
+    data: AppData,
+    view: ViewImpl,
+}
+
+#[derive(Debug, Default)]
+pub struct AppData {
+    pub view_name: String,
+    pub args: Vec<String>,
+    pub params: HashMap<String, String>,
+}
+
+impl AppData {
+    pub fn parse(path: &str) -> Result<Self, Error> {
+        let url = if path.starts_with("http") {
+            Url::new(path)
+        } else {
+            Url::new(&format!("http://localhost{path}"))
+        }
+        .map_err(Error::from)?;
+
+        let params = UrlSearchParams::new_with_str(&url.search()).map_err(Error::from)?;
+        let params_value: JsValue = params.upcast_into();
+
+        let pathname = url.pathname();
+        let mut parts_iter = pathname.split('/').skip(1).map(|a| {
+            percent_encoding::percent_decode_str(a)
+                .decode_utf8_lossy()
+                .into_owned()
+        });
+        let view_name = parts_iter.next().unwrap_or_default();
+
+        let parts = parts_iter.collect();
+
+        Ok(Self {
+            view_name,
+            args: parts,
+            params: serde_wasm_bindgen::from_value(params_value)
+                .with_err_msg("could not parse params")?,
+        })
+    }
+
+    fn update_query(&mut self, query: &str) -> Result<(), Error> {
+        let params = UrlSearchParams::new_with_str(query).map_err(Error::from)?;
+        let params_value: JsValue = params.upcast_into();
+
+        self.params =
+            serde_wasm_bindgen::from_value(params_value).with_err_msg("could not parse params")?;
+
+        Ok(())
+    }
 }
 
 #[wasm_bindgen]
 impl App {
     #[wasm_bindgen(constructor)]
     pub fn new(el: Element, init: String) -> Result<Self, JsValue> {
+        let data = AppData::parse(&init)?;
+
         let mut app = App {
+            view: ViewImpl::new(el.clone(), &data),
             el,
-            view: String::new(),
-            data: vec![],
+            data: AppData::default(),
         };
 
-        app.set_url(&init);
+        app.set_url(&init)?;
         hydrate_links(&app.el)?;
 
         Ok(app)
     }
 
-    fn set_url(&mut self, path: &str) {
-        let skip = if path.starts_with("http") { 3 } else { 1 };
+    pub fn new_auto() -> Result<Self, JsValue> {
+        let window = window().with_err_msg("no window")?;
+        let document = window.document().with_err_msg("no document")?;
+        let element = document
+            .query_selector("main")
+            .map_err(Error::from)?
+            .with_err_msg("no <main> element")?;
 
-        let mut parts = path.split('/').skip(skip).map(|a| a.to_owned());
+        let init = window.location().href().map_err(Error::from)?;
 
-        self.view = parts.next().unwrap_or_default();
-        self.data = parts.collect();
-
-        #[wasm_bindgen]
-        extern "C" {
-            #[wasm_bindgen(js_namespace = console)]
-            fn log(s: &str);
-        }
-
-        log(&format!(
-            "navigate! \"{}\" => {} / {:?}",
-            path, self.view, self.data
-        ));
+        Self::new(element, init)
     }
 
-    pub async fn navigate(&mut self, path: &str) -> Result<(), JsValue> {
-        if !path.is_empty() {
-            self.set_url(path);
+    fn set_url(&mut self, path: &str) -> Result<(), JsValue> {
+        self.data = AppData::parse(path)?;
 
-            let window = window().with_err_msg("no window")?;
-            let history = window.history()?;
-            history.push_state_with_url(&JsValue::NULL, "", Some(path))?;
+        console::log(&format!("navigate! \"{}\" => {:?}", path, self.data));
+
+        Ok(())
+    }
+
+    pub async fn navigate(&mut self, path: &str, from_pop_state: bool) -> Result<(), JsValue> {
+        let old_view = self.data.view_name.clone();
+
+        if !path.is_empty() {
+            if path.starts_with('?') {
+                self.data.update_query(path)?;
+            } else {
+                self.set_url(path)?;
+            }
+
+            if !from_pop_state {
+                let window = window().with_err_msg("no window")?;
+                let history = window.history()?;
+                history.push_state_with_url(&JsValue::NULL, "", Some(path))?;
+            }
+        } else {
+            self.data
+                .params
+                .insert("refresh".to_owned(), "true".to_owned());
         }
 
-        let el = self.el.clone();
-
-        match self.view.as_str() {
-            "departures" => {
-                let view = DeparturesView::new(el, &self.data);
-                view.render().await?;
-            }
-            "train" => {
-                let view = TrainView::new(el, &self.data);
-                view.render().await?;
-            }
-            _ => {
-                let view = NotFoundView::new(el);
-                view.render().await?;
-            }
+        if self.data.view_name == old_view {
+            self.view.update(&self.data).await?;
+        } else {
+            let el = self.el.clone();
+            self.view = ViewImpl::new(el, &self.data);
+            self.view.render().await?;
         }
 
         hydrate_links(&self.el)?;
+        self.data.params.remove("refresh");
 
         Ok(())
     }

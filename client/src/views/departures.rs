@@ -5,7 +5,7 @@ use common::fragments;
 
 use web_sys::Element;
 
-use crate::{api::ApiClient, error::Error, set_title};
+use crate::{api::ApiClient, app::AppData, error::Error, set_title, views::View};
 
 pub struct DeparturesView {
     el: Element,
@@ -13,14 +13,21 @@ pub struct DeparturesView {
 }
 
 impl DeparturesView {
-    pub fn new(el: Element, params: &[String]) -> Self {
+    pub fn new(el: Element, data: &AppData) -> Self {
         Self {
             el,
-            stop: params.first().cloned().unwrap_or_default(),
+            stop: data.args.first().cloned().unwrap_or_default(),
         }
     }
+}
 
-    pub async fn render(&self) -> Result<(), Error> {
+impl View for DeparturesView {
+    async fn update(&mut self, data: &AppData) -> Result<(), Error> {
+        self.stop = data.args.first().cloned().unwrap_or_default();
+        self.render().await
+    }
+
+    async fn render(&mut self) -> Result<(), Error> {
         set_title(&format!("{} – trains.ptrc.gay", self.stop));
 
         // self.el.set_inner_html("Loading...");

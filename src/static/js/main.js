@@ -143,5 +143,5 @@ window.app = new App(el, location.href)
 
 addEventListener('popstate', (ev) => {
 	console.log('event', ev)
-	app.navigate(location.href)
+	app.navigate(location.href, true)
 })

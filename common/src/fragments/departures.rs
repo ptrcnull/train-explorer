@@ -28,8 +28,8 @@ pub fn departures(deps: &[Departure]) -> Markup {
         @for dep in deps {
             train-row .technical[dep.platform.is_none()] {
                 train-comm {
-                    a href=(paths::train::link(&dep.id)) {
-                        (&dep.comm)
+                    a href=(paths::train_with_date::link(&dep.comm, &dep.date)) {
+                        (&dep.category) " " (&dep.comm)
                     }
                 }
                 train-heading {

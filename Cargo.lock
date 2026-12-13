@@ -310,6 +310,7 @@ version = "0.1.0"
 dependencies = [
  "blehrror",
  "common",
+ "percent-encoding",
  "serde",
  "serde-wasm-bindgen",
  "wasm-bindgen",
