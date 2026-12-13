@@ -30,10 +30,4 @@ nav {
             justify-content: end;
         }
     }
-
-    & input {
-        height: 90%;
-        flex: 1;
-        border: none;
-    }
 }

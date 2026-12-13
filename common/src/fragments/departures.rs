@@ -15,8 +15,10 @@ pub fn page(deps: &[Departure]) -> Markup {
 
 pub fn header() -> Markup {
     html! {
-        form action="/departures" {
-            input type="text" name="stop" placeholder="Search stations...";
+        nav-main {
+            form action="/departures" {
+                input type="text" name="stop" placeholder="Search stations...";
+            }
         }
     }
 }
