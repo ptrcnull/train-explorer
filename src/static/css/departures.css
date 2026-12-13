@@ -15,6 +15,11 @@ train-row {
     flex-direction: row;
     border-bottom: 1px solid var(--separator);
     padding: 0.2rem 0.5rem;
+
+    &.technical {
+        opacity: 0.8;
+        background: rgba(0, 0, 0, 0.1);
+    }
 }
 
 train-comm {

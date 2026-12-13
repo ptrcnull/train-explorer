@@ -26,7 +26,7 @@ pub fn header() -> Markup {
 pub fn departures(deps: &[Departure]) -> Markup {
     html! {
         @for dep in deps {
-            train-row {
+            train-row .technical[dep.platform.is_none()] {
                 train-comm {
                     a href=(paths::train::link(&dep.id)) {
                         (&dep.comm)
