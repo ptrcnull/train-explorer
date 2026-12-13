@@ -3,6 +3,7 @@ use wasm_bindgen::prelude::*;
 mod api;
 mod app;
 mod error;
+mod hydrate;
 mod views;
 
 #[wasm_bindgen(start)]
