@@ -67,8 +67,8 @@ impl Server {
                 }
             },
             (GET) [paths::stop::pat, stop: String] => pages::departures(&self.database, stop),
-            (GET) [paths::train::pat, number: String] => pages::train(&self.database, None, number),
-            (GET) [paths::train_with_date::pat, number: String, date: String] => pages::train(&self.database, Some(date), number),
+            (GET) [paths::train::pat, number: String] => pages::train(&self.database, None, number, request),
+            (GET) [paths::train_with_date::pat, number: String, date: String] => pages::train(&self.database, Some(date), number, request),
 
             (GET) ["/css/main.css"] => style!("../static/css/main.css"),
             (GET) ["/css/departures.css"] => style!("../static/css/departures.css"),

@@ -3,7 +3,7 @@ use std::{collections::HashMap, sync::Mutex};
 use chrono::Utc;
 use common::fragments;
 use maud::{DOCTYPE, Markup, PreEscaped, html};
-use rouille::Response;
+use rouille::{Request, Response};
 use rouille_util::try_or_error;
 
 use crate::{db::Database, server::v1};
@@ -97,17 +97,28 @@ fn get_today() -> String {
     now.date_naive().to_string()
 }
 
-pub fn train(db: &Mutex<Database>, date: Option<String>, num: String) -> Response {
+pub fn train(db: &Mutex<Database>, date: Option<String>, num: String, req: &Request) -> Response {
     let date = date.unwrap_or_else(get_today);
 
-    let train = try_or_error!(v1::train::find_train(db, &date, &num));
+    let hide_non_passenger = req
+        .get_param("hideNonPassenger")
+        .is_some_and(|value| value == "true");
+
+    let mut train = try_or_error!(v1::train::find_train(db, &date, &num));
+
+    if hide_non_passenger {
+        train.stops = std::mem::take(&mut train.stops)
+            .into_iter()
+            .filter(|stop| stop.passenger)
+            .collect();
+    }
 
     let mut data = HashMap::new();
     data.insert("train-id", &train.id);
 
     let text = page_with_data(
         &format!("{} – trains", train.comm),
-        fragments::train::page(&train),
+        fragments::train::page(&train, hide_non_passenger),
         Some(&data),
     );
 

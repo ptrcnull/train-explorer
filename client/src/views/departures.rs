@@ -1,8 +1,4 @@
-
-
-
 use common::fragments;
-
 use web_sys::Element;
 
 use crate::{api::ApiClient, app::AppData, error::Error, set_title, views::View};

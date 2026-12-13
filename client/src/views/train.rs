@@ -9,6 +9,8 @@ pub struct TrainView {
     id: String,
     date: Option<String>,
 
+    hide_non_passenger: bool,
+
     train: Option<DetailedTrain>,
 }
 
@@ -18,6 +20,7 @@ impl TrainView {
             el,
             id: String::new(),
             date: None,
+            hide_non_passenger: false,
             train: None,
         };
         view.update_params(data);
@@ -41,6 +44,10 @@ impl TrainView {
 
         self.id = id;
         self.date = date;
+        self.hide_non_passenger = data
+            .params
+            .get("hideNonPassenger")
+            .is_some_and(|value| value == "true");
     }
 
     fn should_refresh(&self) -> bool {
@@ -54,9 +61,11 @@ impl TrainView {
             return true;
         }
 
-        let equal = self.id == train.comm || self.id == train.number || self.id == train.id;
+        if self.id == train.comm || self.id == train.number || self.id == train.id {
+            return false;
+        }
 
-        !equal
+        true
     }
 }
 
@@ -75,7 +84,7 @@ impl View for TrainView {
 
     async fn render(&mut self) -> Result<(), Error> {
         if let Some(train) = &self.train {
-            let text = fragments::train::page(train);
+            let text = fragments::train::page(train, self.hide_non_passenger);
             self.el.set_inner_html(&text.into_string());
             return Ok(());
         }
@@ -95,7 +104,7 @@ impl View for TrainView {
 
         set_title(&format!("{} – trains.ptrc.gay", train.comm));
 
-        let text = fragments::train::page(&train);
+        let text = fragments::train::page(&train, self.hide_non_passenger);
 
         self.train.replace(train);
 
