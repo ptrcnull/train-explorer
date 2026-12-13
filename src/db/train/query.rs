@@ -1,11 +1,17 @@
 use diesel::{
     BoolExpressionMethods as _, ExpressionMethods as _, JoinOnDsl as _, QueryDsl as _,
-    RunQueryDsl as _, alias,
+    RunQueryDsl as _, alias, deserialize::Queryable,
 };
 
-use common::types::{departure::Departure, train::Train as CommonTrain};
+use common::types::departure::Departure;
+use common::types::train::{
+    DetailedTrain, DetailedTrainStop, DetailedTrainStopTime, Train as CommonTrain,
+};
 
-use crate::error::{Error, WithError as _};
+use crate::{
+    db::{Stop, StopTime, Train},
+    error::{Error, WithError as _, error},
+};
 
 use super::super::{Database, schema};
 
@@ -210,5 +216,112 @@ impl Database {
             .collect();
 
         Ok(trains)
+    }
+
+    pub fn get_detailed_train(&mut self, train: Train) -> Result<DetailedTrain, Error> {
+        use schema::{route_stops, routes, stop_events, stop_times, stops};
+
+        let (st_arr, st_dep) = alias! {
+            stop_times as st_arr,
+            stop_times as st_dep,
+        };
+
+        let rows = routes::table
+            .filter(routes::id.eq(train.route))
+            .inner_join(route_stops::table.on(route_stops::route_id.eq(routes::id)))
+            .inner_join(stop_events::table.on(stop_events::id.eq(route_stops::stop_event)))
+            .inner_join(stops::table.on(stops::id.eq(stop_events::stop_id)))
+            .inner_join(st_arr.on(st_arr.field(stop_times::id).eq(stop_events::arrival)))
+            .inner_join(st_dep.on(st_dep.field(stop_times::id).eq(stop_events::departure)))
+            .select((
+                route_stops::distance,
+                stop_events::passenger,
+                stops::all_columns,
+                st_arr.fields(stop_times::all_columns),
+                st_dep.fields(stop_times::all_columns),
+            ))
+            .get_results::<DetailedTrainRow>(&mut self.conn)
+            .with_err_msg("could not execute query")?;
+
+        let train = DetailedTrain {
+            id: train.id,
+            category: train.category,
+            comm: train.comm,
+            number: train.number,
+            name: if train.name.is_empty() {
+                None
+            } else {
+                Some(train.name)
+            },
+            stops: rows.into_iter().map(DetailedTrainStop::from).collect(),
+        };
+
+        Ok(train)
+    }
+
+    pub fn get_train_by_id(&mut self, id: &str) -> Result<Train, Error> {
+        use schema::trains;
+
+        let train = trains::table
+            .filter(trains::id.eq(id))
+            .limit(1)
+            .first::<Train>(&mut self.conn)
+            .map_err(|err| match err {
+                diesel::result::Error::NotFound => error!(NotFound, "train not found"),
+                _ => error!("could not get train: {err}"),
+            })?;
+
+        Ok(train)
+    }
+
+    pub fn get_train_by_number(&mut self, date: &str, num: &str) -> Result<Train, Error> {
+        use schema::trains;
+
+        let train = trains::table
+            .filter(
+                trains::date
+                    .eq(date)
+                    .and(trains::number.eq(num).or(trains::comm.eq(num))),
+            )
+            .limit(1)
+            .first::<Train>(&mut self.conn)
+            .map_err(|err| match err {
+                diesel::result::Error::NotFound => error!(NotFound, "train not found"),
+                _ => error!("could not get train: {err}"),
+            })?;
+
+        Ok(train)
+    }
+}
+
+#[derive(Queryable)]
+struct DetailedTrainRow {
+    distance: i32,
+    passenger: bool,
+    stop: Stop,
+    arrival: StopTime,
+    departure: StopTime,
+}
+
+impl From<StopTime> for DetailedTrainStopTime {
+    fn from(value: StopTime) -> Self {
+        Self {
+            time: value.time,
+            platform: value.platform,
+            track: value.track,
+        }
+    }
+}
+
+impl From<DetailedTrainRow> for DetailedTrainStop {
+    fn from(value: DetailedTrainRow) -> Self {
+        DetailedTrainStop {
+            id: value.stop.id,
+            passenger: value.passenger,
+            distance: value.distance,
+            name: value.stop.plk_name.unwrap_or(value.stop.kpd_name),
+            arrival: DetailedTrainStopTime::from(value.arrival),
+            departure: DetailedTrainStopTime::from(value.departure),
+        }
     }
 }

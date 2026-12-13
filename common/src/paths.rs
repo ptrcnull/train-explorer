@@ -7,6 +7,9 @@ mod paths {
 
     static v1_dates: &str = "/api/v1/dates";
     static v1_dates_date: &str = "/api/v1/dates/{date}";
+    static v1_dates_date_train: &str = "/api/v1/dates/{date}/{train}";
 
     static v1_departures: &str = "/api/v1/departures/{stop}";
+
+    static v1_trains_train: &str = "/api/v1/trains/{train}";
 }

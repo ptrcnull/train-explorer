@@ -9,3 +9,30 @@ pub struct Train {
     pub name: Option<String>,
     pub route_id: i32,
 }
+
+#[derive(Serialize, Deserialize)]
+pub struct DetailedTrain {
+    pub id: String,
+    pub category: String,
+    pub comm: String,
+    pub number: String,
+    pub name: Option<String>,
+    pub stops: Vec<DetailedTrainStop>,
+}
+
+#[derive(Serialize, Deserialize)]
+pub struct DetailedTrainStop {
+    pub id: i32,
+    pub passenger: bool,
+    pub distance: i32,
+    pub name: String,
+    pub arrival: DetailedTrainStopTime,
+    pub departure: DetailedTrainStopTime,
+}
+
+#[derive(Serialize, Deserialize)]
+pub struct DetailedTrainStopTime {
+    pub time: String,
+    pub platform: Option<String>,
+    pub track: Option<String>,
+}
