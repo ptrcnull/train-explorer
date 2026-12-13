@@ -7,15 +7,6 @@ diesel::table! {
 }
 
 diesel::table! {
-    new_route_stops (id, lp) {
-        id -> Integer,
-        lp -> Integer,
-        distance -> Integer,
-        stop -> Integer,
-    }
-}
-
-diesel::table! {
     route_stops (route_id, route_lp) {
         route_id -> Integer,
         route_lp -> Integer,
@@ -86,7 +77,6 @@ diesel::table! {
     }
 }
 
-diesel::joinable!(new_route_stops -> stops (stop));
 diesel::joinable!(route_stops -> routes (route_id));
 diesel::joinable!(route_stops -> stop_events (stop_event));
 diesel::joinable!(stop_events -> stops (stop_id));
@@ -95,7 +85,6 @@ diesel::joinable!(vehicles -> trains (train));
 
 diesel::allow_tables_to_appear_in_same_query!(
     kpd_dates,
-    new_route_stops,
     route_stops,
     routes,
     stop_events,
