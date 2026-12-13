@@ -28,7 +28,7 @@ impl Database {
         Ok(res)
     }
 
-    pub fn get_stops_by_name(&mut self, name: String) -> Result<Vec<Stop>, Error> {
+    pub fn get_stops_by_name(&mut self, name: &str) -> Result<Vec<Stop>, Error> {
         use schema::stops;
 
         let pat = format!("%{name}%");

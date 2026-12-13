@@ -67,6 +67,8 @@ impl Server {
             (GET) [paths::v1_dates::pat] => v1::dates::get_list(&self.database),
             (GET) [paths::v1_dates_date::pat, date: String] => v1::dates::get_trains(&self.database, &date),
 
+            (GET) [paths::v1_departures::pat, stop: String] => v1::departures::get(&self.database, &stop),
+
             _ => Response::empty_404()
         )
     }

@@ -24,7 +24,7 @@ pub fn get_stops(db: &Mutex<Database>, name: String) -> Response {
     let name = name.replace('+', " ");
 
     let mut db = db.lock().unwrap();
-    let stops = try_or_error!(db.get_stops_by_name(name));
+    let stops = try_or_error!(db.get_stops_by_name(&name));
     let s_stops = stops
         .into_iter()
         .map(|stop| Stop {
