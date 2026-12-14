@@ -1,7 +1,7 @@
 use std::{collections::HashMap, sync::Mutex};
 
 use chrono::Utc;
-use common::fragments;
+use common::{fragments, paths};
 use maud::{DOCTYPE, Markup, PreEscaped, html};
 use rouille::Response;
 use rouille_util::try_or_error;
@@ -80,7 +80,36 @@ pub fn not_found_page() -> Response {
     Response::html(text)
 }
 
+pub fn search(db: &Mutex<Database>, name: Option<String>) -> Response {
+    let Some(name) = name else {
+        return Response::redirect_308("/");
+    };
+
+    let stops = try_or_error!(v1::stops::search_raw(db, &name));
+
+    if stops.len() == 1 {
+        return Response::redirect_308(paths::departures::link(&stops.first().unwrap().name));
+    }
+
+    let text = page(
+        &format!("Search: {name} – trains"),
+        fragments::search::page(&name, &stops),
+    );
+
+    Response::html(text)
+}
+
 pub fn departures(db: &Mutex<Database>, station: String) -> Response {
+    if station.is_empty() {
+        return Response::html(page("Search – trains", fragments::search::page("", &[])));
+    }
+
+    let stop = try_or_error!(v1::departures::get_stop(db, &station));
+    if stop.name != station && stop.id.to_string() != station {
+        return Response::redirect_308(paths::departures::link(&stop.name));
+        // return Response::redirect_308(paths::departures::link(&stop.id.to_string()));
+    }
+
     let deps = try_or_error!(v1::departures::get_raw(db, &station));
 
     let text = page(

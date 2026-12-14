@@ -59,6 +59,7 @@ impl Server {
         router!(request,
             // new frontend
             (GET) ["/"] => pages::front_page(),
+            (GET) [paths::search::pat] => pages::search(&self.database, request.get_param("stop")),
             (GET) [paths::departures_empty::pat] => pages::departures(&self.database, String::new()),
             (GET) [paths::departures::pat, stop: String] => pages::departures(&self.database, stop),
             (GET) [paths::train::pat, number: String] => pages::train(&self.database, None, number),

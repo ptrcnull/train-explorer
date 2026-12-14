@@ -5,10 +5,12 @@ use crate::{app::AppData, error::Error};
 
 pub mod departures;
 pub mod not_found;
+pub mod search;
 pub mod train;
 
 use departures::DeparturesView;
 use not_found::NotFoundView;
+use search::SearchView;
 use train::TrainView;
 
 #[async_trait(?Send)]
@@ -23,6 +25,7 @@ pub trait View {
 pub fn new_view(el: Element, data: &AppData) -> Box<dyn View> {
     match data.view_name.as_str() {
         "departures" => Box::new(DeparturesView::new(el, data)),
+        "search" => Box::new(SearchView::new(el, data)),
         "train" => Box::new(TrainView::new(el, data)),
         _ => Box::new(NotFoundView::new(el)),
     }

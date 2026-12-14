@@ -2,9 +2,12 @@
 
 #[http_paths::paths]
 mod paths {
+    static search: &str = "/search";
+
     static departures_empty: &str = "/departures";
     static departures: &str = "/departures/{stop}";
 
+    static train_empty: &str = "/train";
     static train: &str = "/train/{number}";
     static train_with_date: &str = "/train/{number}/{date}";
     static settings: &str = "/settings";

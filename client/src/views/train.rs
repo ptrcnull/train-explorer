@@ -96,6 +96,12 @@ impl View for TrainView {
             return Ok(());
         }
 
+        if self.id.is_empty() {
+            let text = fragments::train::page_search();
+            self.el.set_inner_html(&text.into_string());
+            return Ok(());
+        }
+
         self.el.class_list().add_1("disabled")?;
 
         let train = match self.fetch_train().await {

@@ -13,6 +13,15 @@ pub fn page(train: &DetailedTrain) -> Markup {
     }
 }
 
+pub fn page_search() -> Markup {
+    html! {
+        nav {
+            (super::search::header_train(""))
+        }
+        article {}
+    }
+}
+
 pub fn page_error(name: &str, error: &str) -> Markup {
     html! {
         nav {
