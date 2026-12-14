@@ -1,8 +1,9 @@
 use async_trait::async_trait;
 use common::{fragments, types::train::DetailedTrain};
-use web_sys::{Element, js_sys::Date};
+use web_sys::Element;
 
 use crate::app::AppData;
+use crate::get_current_date;
 use crate::{api::ApiClient, error::Error, get_data, set_title, views::View};
 
 pub struct TrainView {
@@ -59,6 +60,19 @@ impl TrainView {
 
         !equal
     }
+
+    async fn fetch_train(&self) -> Result<DetailedTrain, Error> {
+        let api = ApiClient::new();
+
+        if let Some(date) = &self.date {
+            api.train(date, &self.id).await
+        } else if !self.id.contains('-') {
+            let js_date = get_current_date();
+            api.train(&js_date[0..10], &self.id).await
+        } else {
+            api.train_by_id(&self.id).await
+        }
+    }
 }
 
 #[async_trait(?Send)]
@@ -84,16 +98,15 @@ impl View for TrainView {
 
         self.el.class_list().add_1("disabled")?;
 
-        let api = ApiClient::new();
-
-        let train = if let Some(date) = &self.date {
-            api.train(date, &self.id).await
-        } else if !self.id.contains('-') {
-            let js_date = String::from(Date::new_0().to_json());
-            api.train(&js_date[0..10], &self.id).await
-        } else {
-            api.train_by_id(&self.id).await
-        }?;
+        let train = match self.fetch_train().await {
+            Ok(train) => train,
+            Err(err) => {
+                self.el.class_list().remove_1("disabled")?;
+                let text = fragments::train::page_error(&self.id, &err.to_string());
+                self.el.set_inner_html(&text.into_string());
+                return Ok(());
+            }
+        };
 
         set_title(&format!("{} – trains.ptrc.gay", train.comm));
 

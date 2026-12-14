@@ -100,7 +100,16 @@ fn get_today() -> String {
 pub fn train(db: &Mutex<Database>, date: Option<String>, num: String) -> Response {
     let date = date.unwrap_or_else(get_today);
 
-    let train = try_or_error!(v1::train::find_train(db, &date, &num));
+    let train = match v1::train::find_train(db, &date, &num) {
+        Ok(train) => train,
+        Err(err) => {
+            let text = page(
+                &format!("{} – trains", num),
+                fragments::train::page_error(&num, &err.to_string()),
+            );
+            return Response::html(text);
+        }
+    };
 
     let mut data = HashMap::new();
     data.insert("train-id", &train.id);

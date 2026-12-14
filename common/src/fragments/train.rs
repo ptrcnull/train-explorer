@@ -13,6 +13,19 @@ pub fn page(train: &DetailedTrain) -> Markup {
     }
 }
 
+pub fn page_error(name: &str, error: &str) -> Markup {
+    html! {
+        nav {
+            nav-main {
+                (name)
+            }
+        }
+        article {
+            (error)
+        }
+    }
+}
+
 pub fn header(train: &DetailedTrain) -> Markup {
     html! {
         nav-side {}
