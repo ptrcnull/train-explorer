@@ -8,7 +8,8 @@ use web_sys::{
 };
 
 use crate::{
-    app::navigate,
+    app::{APP_INSTANCE, navigate},
+    console,
     error::{Error, WithError as _, error},
 };
 
@@ -38,6 +39,20 @@ fn link_callback(ev: Event) -> Result<(), JsValue> {
     ev.prevent_default();
 
     let target: HtmlAnchorElement = get_target(&ev)?;
+
+    let app = APP_INSTANCE.with(|app| app.clone());
+
+    if let Some(action) = target.get_attribute("data-action")
+        && action == "refresh"
+    {
+        spawn_local(async move {
+            let mut app = app.borrow_mut();
+            if let Err(err) = app.refresh().await {
+                console::error(&format!("could not refresh view: {err}"));
+            }
+        });
+        return Ok(());
+    }
 
     let href = target
         .get_attribute("href")

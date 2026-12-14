@@ -48,7 +48,7 @@ pub fn header(train: &DetailedTrain) -> Markup {
              " (" (&train.number) ")"
         }
         nav-side {
-            a href="" {
+            a href="" data-action="refresh" {
                 span.material-icons { "refresh" }
             }
         }

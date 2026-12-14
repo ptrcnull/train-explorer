@@ -91,25 +91,30 @@ impl App {
         Ok(())
     }
 
-    pub async fn navigate(&mut self, path: &str, from_pop_state: bool) -> Result<(), Error> {
+    pub async fn refresh(&mut self) -> Result<(), Error> {
+        self.view.refresh().await?;
+        hydrate_app(&self.el)?;
+        Ok(())
+    }
+
+    /// Change app URL, reloading the view
+    pub async fn navigate(&mut self, path: &str, skip_history: bool) -> Result<(), Error> {
         let old_view = self.data.view_name.clone();
 
-        if !path.is_empty() {
-            if path.starts_with('?') {
-                self.data.update_query(path)?;
-            } else {
-                self.set_url(path)?;
-            }
+        if path.is_empty() {
+            return self.refresh().await;
+        }
 
-            if !from_pop_state {
-                let window = window().with_err_msg("no window")?;
-                let history = window.history()?;
-                history.push_state_with_url(&JsValue::NULL, "", Some(path))?;
-            }
+        if path.starts_with('?') {
+            self.data.update_query(path)?;
         } else {
-            self.data
-                .params
-                .insert("refresh".to_owned(), "true".to_owned());
+            self.set_url(path)?;
+        }
+
+        if !skip_history {
+            let window = window().with_err_msg("no window")?;
+            let history = window.history()?;
+            history.push_state_with_url(&JsValue::NULL, "", Some(path))?;
         }
 
         if self.data.view_name == old_view {

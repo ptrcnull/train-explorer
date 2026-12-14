@@ -83,7 +83,7 @@ impl View for TrainView {
         self.update_params(data);
 
         if self.should_refresh() || data.params.get("refresh").is_some_and(|v| v == "true") {
-            self.train = None;
+            return self.refresh().await;
         }
 
         self.render().await
@@ -124,5 +124,11 @@ impl View for TrainView {
         self.el.set_inner_html(&text.into_string());
 
         Ok(())
+    }
+
+    async fn refresh(&mut self) -> Result<(), Error> {
+        self.train = None;
+
+        self.render().await
     }
 }
