@@ -50,3 +50,6 @@ features = [
     # Element.prototype.classList
     "DomTokenList",
 ]
+
+[lints.clippy]
+await_holding_refcell_ref = "allow"
