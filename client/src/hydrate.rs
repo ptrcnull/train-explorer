@@ -1,5 +1,11 @@
-use wasm_bindgen::{JsCast, JsValue, prelude::Closure};
-use web_sys::{Element, Event, HtmlAnchorElement};
+use wasm_bindgen::{
+    JsCast, JsValue,
+    prelude::{Closure, Upcast},
+};
+use web_sys::{
+    Element, Event, FormData, HtmlAnchorElement, HtmlFormElement, UrlSearchParams,
+    js_sys::futures::spawn_local,
+};
 
 use crate::{
     app::navigate,
@@ -60,6 +66,37 @@ fn hydrate_link(elem: HtmlAnchorElement) -> Result<(), Error> {
     Ok(())
 }
 
+fn form_callback(ev: Event) -> Result<(), JsValue> {
+    ev.prevent_default();
+
+    let target: HtmlFormElement = get_target(&ev)?;
+
+    let Some(action) = target.get_attribute("action") else {
+        return Ok(());
+    };
+
+    let data = FormData::new_with_form(&target)?;
+    let params = UrlSearchParams::new_with_str_sequence_sequence(data.upcast())?;
+    let params = params.to_string();
+
+    let href = format!("{action}?{params}");
+    navigate(href);
+
+    Ok(())
+}
+
+fn hydrate_form(elem: HtmlFormElement) -> Result<(), Error> {
+    let callback = Closure::<Callback>::new(form_callback);
+
+    elem.add_event_listener_with_callback("submit", callback.as_ref().unchecked_ref())
+        .map_err(Error::from)
+        .with_err_msg("could not set callback")?;
+
+    callback.forget();
+
+    Ok(())
+}
+
 pub fn hydrate_app(el: &Element) -> Result<(), Error> {
     let links = el
         .query_selector_all("a[href]")
@@ -77,6 +114,24 @@ pub fn hydrate_app(el: &Element) -> Result<(), Error> {
             .with_err_msg("expected HtmlAnchorElement, got")?;
 
         hydrate_link(elem)?;
+    }
+
+    let forms = el
+        .query_selector_all("form")
+        .map_err(Error::from)
+        .with_err_msg("could not query all <form> elements")?;
+
+    for form in forms.values() {
+        let form = form
+            .map_err(Error::from)
+            .with_err_msg("could not get <form> element")?;
+
+        let elem: HtmlFormElement = form
+            .dyn_into()
+            .map_err(Error::from)
+            .with_err_msg("expected HtmlFormElement, got")?;
+
+        hydrate_form(elem)?;
     }
 
     Ok(())

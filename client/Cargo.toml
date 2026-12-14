@@ -27,12 +27,16 @@ features = [
     "Location",
     "Url",
     "UrlSearchParams",
+    "FormData",
 
     # querySelectorAll
     "NodeList",
 
     # <a>
     "HtmlAnchorElement",
+
+    # <form>
+    "HtmlFormElement",
 
     # addEventListener(event)
     "Event",
