@@ -63,12 +63,7 @@ fn sidebar() -> Markup {
 }
 
 pub fn front_page() -> Response {
-    let text = page(
-        "trains.ptrc.gay",
-        html! {
-            "front page goes here"
-        },
-    );
+    let text = page("trains.ptrc.gay", fragments::front_page::page());
     Response::html(text)
 }
 
