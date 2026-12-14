@@ -79,7 +79,6 @@ impl Server {
 
             (GET) ["/js/client/client.js"] => script!("../../client/pkg/client.js"),
             (GET) ["/js/client/client_bg.wasm"] => Response::from_data("application/wasm", load_file!("../../client/pkg/client_bg.wasm")),
-            (GET) ["/js/client/snippets/client-cda1b8d006d10648/inline0.js"] => script!("../../client/pkg/snippets/client-cda1b8d006d10648/inline0.js"),
 
             (GET) ["/js/components/searchBox.js"] => script!("../static/js/components/searchBox.js"),
 
