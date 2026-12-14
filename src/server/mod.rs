@@ -59,14 +59,8 @@ impl Server {
         router!(request,
             // new frontend
             (GET) ["/"] => pages::front_page(),
-            (GET) ["/departures"] => {
-                if let Some(stop) = request.get_param("stop") {
-                    Response::redirect_308(paths::stop::link(&stop))
-                } else {
-                    Response::redirect_308("/")
-                }
-            },
-            (GET) [paths::stop::pat, stop: String] => pages::departures(&self.database, stop),
+            (GET) [paths::departures_empty::pat] => pages::departures(&self.database, String::new()),
+            (GET) [paths::departures::pat, stop: String] => pages::departures(&self.database, stop),
             (GET) [paths::train::pat, number: String] => pages::train(&self.database, None, number),
             (GET) [paths::train_with_date::pat, number: String, date: String] => pages::train(&self.database, Some(date), number),
 

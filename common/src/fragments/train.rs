@@ -64,7 +64,7 @@ pub fn train_details(train: &DetailedTrain) -> Markup {
                 }
 
                 stop-name {
-                    a href=(paths::stop::link(&stop.name)) {
+                    a href=(paths::departures::link(&stop.name)) {
                         (&stop.name)
                     }
                 }
