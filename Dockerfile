@@ -1,0 +1,45 @@
+FROM alpine:edge AS figure-out-wasm-bindgen-version
+
+RUN echo "http://cdn.alpinelinux.org/edge/testing" >> /etc/apk/repositories
+RUN apk add fq
+COPY Cargo.lock .
+RUN fq -r '.package | grep_by(.name == "wasm-bindgen").version' Cargo.lock > /wasm-bindgen-ver
+
+FROM alpine:edge AS wasm-bindgen
+
+RUN apk add cargo
+COPY --from=figure-out-wasm-bindgen-version /wasm-bindgen-ver /tmp/
+RUN cargo install wasm-bindgen-cli --version $(cat /tmp/wasm-bindgen-ver)
+
+FROM alpine:edge AS builder
+
+RUN apk add --no-cache cargo openssl-dev sqlite-dev wasm-pack rust-wasm cmd:wasm-ld
+COPY --from=wasm-bindgen /root/.cargo/bin/wasm-bindgen /usr/bin/wasm-bindgen
+WORKDIR /src
+
+COPY Cargo.* .
+COPY common/Cargo.toml common/
+COPY client/Cargo.toml client/
+
+RUN mkdir src && echo 'fn main() {}' > src/main.rs
+RUN mkdir common/src && echo '' > common/src/lib.rs
+RUN mkdir client/src && echo '' > client/src/lib.rs
+
+RUN cargo fetch
+
+COPY . .
+
+RUN cd client && cargo build --release --target wasm32-unknown-unknown
+RUN cd client && wasm-pack build --target web
+RUN cargo build --release
+
+# ===
+
+FROM alpine:edge
+
+RUN apk upgrade --no-cache -Ua
+RUN apk add --no-cache ca-certificates libgcc sqlite-libs tzdata
+
+COPY --from=builder /src/target/release/pkpic-spotter-rust /bin/pkpic-spotter
+
+CMD ["pkpic-spotter", "serve"]
