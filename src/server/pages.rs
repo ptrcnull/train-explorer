@@ -101,6 +101,8 @@ pub fn departures(db: &Mutex<Database>, station: String) -> Response {
         return Response::html(page("Search – trains", fragments::search::page("", &[])));
     }
 
+    let station = station.replace('+', " ");
+
     let stop = try_or_error!(v1::departures::get_stop(db, &station));
     if stop.name != station && stop.id.to_string() != station {
         return Response::redirect_308(paths::departures::link(&stop.name));
