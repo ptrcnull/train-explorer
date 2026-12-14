@@ -15,8 +15,16 @@ mod views;
 
 use error::{Error, WithError as _};
 
+use crate::hydrate::hydrate_app;
+
 #[wasm_bindgen(start)]
 fn run() -> Result<(), JsValue> {
+    let window = web_sys::window().expect("no global `window` exists");
+    let document = window.document().expect("should have a document on window");
+    let body = document.body().expect("should have body");
+
+    hydrate_app(&body)?;
+
     Ok(())
 }
 

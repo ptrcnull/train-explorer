@@ -49,11 +49,13 @@ fn sidebar() -> Markup {
     html! {
         aside {
             sidebar-logo {
-                h3 { "trains" }
+                h3 {
+                    a href="/" { "trains" }
+                }
             }
             sidebar-items {
-                a id="sidebarShowDepartures" { "Departures" }
-                a id="sidebarTrainByNumber" { "Train by number" }
+                a href=(paths::departures_empty::link()) { "Departures" }
+                a href=(paths::train::link("")) { "Train by number" }
                 a id="sidebarSettings" { "Settings" }
             }
         }
