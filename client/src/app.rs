@@ -29,7 +29,7 @@ impl AppWrapper {
 use crate::{
     console,
     error::{Error, WithError as _},
-    hydrate::hydrate_links,
+    hydrate::hydrate_app,
     views::{View, new_view},
 };
 
@@ -65,7 +65,7 @@ impl App {
         };
 
         app.set_url(&init)?;
-        hydrate_links(&app.el)?;
+        hydrate_app(&app.el)?;
 
         Ok(app)
     }
@@ -120,7 +120,7 @@ impl App {
             self.view.render().await?;
         }
 
-        hydrate_links(&self.el)?;
+        hydrate_app(&self.el)?;
         self.data.params.remove("refresh");
 
         Ok(())

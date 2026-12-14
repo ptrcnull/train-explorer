@@ -1,27 +1,66 @@
-use wasm_bindgen::{
-    JsCast as _, JsValue,
-    prelude::{Closure, wasm_bindgen},
-};
+use wasm_bindgen::{JsCast, JsValue, prelude::Closure};
 use web_sys::{Element, Event, HtmlAnchorElement};
 
-use crate::error::{Error, WithError as _, error};
+use crate::{
+    app::navigate,
+    error::{Error, WithError as _, error},
+};
 
-pub fn hydrate_links(el: &Element) -> Result<(), Error> {
-    // guhhhh
-    #[wasm_bindgen(inline_js = r#"
-        export function navigate(href) {
-            try {
-                app.navigate(href, false)
-            } catch (err) {
-                console.error(err)
-            }
-        }
-    "#)]
-    #[wasm_bindgen]
-    extern "C" {
-        fn navigate(s: &str);
+type Callback = dyn Fn(Event) -> Result<(), JsValue>;
+
+fn get_target<T: JsCast>(ev: &Event) -> Result<T, Error> {
+    let target = ev.target().with_err_msg("could not get target")?;
+
+    let mut target: Element = target
+        .dyn_into()
+        .map_err(|err| error!("target is not an element: {err:?}"))?;
+
+    while !target.is_instance_of::<T>() {
+        target = target
+            .parent_element()
+            .with_err_msg("top of the tree reached without finding <a>")?;
     }
 
+    let elem: T = target
+        .dyn_into()
+        .map_err(|err| error!("expected {}, got {err:?}", std::any::type_name::<T>()))?;
+
+    Ok(elem)
+}
+
+fn link_callback(ev: Event) -> Result<(), JsValue> {
+    ev.prevent_default();
+
+    let target: HtmlAnchorElement = get_target(&ev)?;
+
+    let href = target
+        .get_attribute("href")
+        .with_err_msg("target does not have a href")?;
+
+    navigate(href);
+
+    Ok(())
+}
+
+fn hydrate_link(elem: HtmlAnchorElement) -> Result<(), Error> {
+    let Some(href) = elem.get_attribute("href") else {
+        return Ok(());
+    };
+
+    if href.starts_with('/') || href.starts_with('?') || href.is_empty() {
+        let callback = Closure::<Callback>::new(link_callback);
+
+        elem.add_event_listener_with_callback("click", callback.as_ref().unchecked_ref())
+            .map_err(Error::from)
+            .with_err_msg("could not set callback")?;
+
+        callback.forget();
+    }
+
+    Ok(())
+}
+
+pub fn hydrate_app(el: &Element) -> Result<(), Error> {
     let links = el
         .query_selector_all("a[href]")
         .map_err(Error::from)
@@ -35,48 +74,9 @@ pub fn hydrate_links(el: &Element) -> Result<(), Error> {
         let elem: HtmlAnchorElement = link
             .dyn_into()
             .map_err(Error::from)
-            .with_err_msg("link is not an element")?;
+            .with_err_msg("expected HtmlAnchorElement, got")?;
 
-        let callback = Closure::<dyn Fn(Event) -> Result<(), JsValue>>::new(
-            move |ev: Event| -> Result<(), JsValue> {
-                ev.prevent_default();
-                let target = ev.target().with_err_msg("could not get target")?;
-
-                let mut target: Element = target
-                    .dyn_into()
-                    .map_err(|err| error!("target is not an element: {err:?}"))?;
-
-                while !target.is_instance_of::<HtmlAnchorElement>() {
-                    target = target
-                        .parent_element()
-                        .with_err_msg("top of the tree reached without finding <a>")?;
-                }
-
-                let elem: HtmlAnchorElement = target
-                    .dyn_into()
-                    .map_err(|err| error!("target is not an HtmlAnchorElement: {err:?}"))?;
-
-                let href = elem
-                    .get_attribute("href")
-                    .with_err_msg("target does not have a href")?;
-
-                navigate(&href);
-                // app.navigate(&href).unwrap();
-                // app_ref.navigate("/");
-                //
-                Ok(())
-            },
-        );
-
-        if let Some(href) = elem.get_attribute("href")
-            && (href.starts_with('/') || href.starts_with('?') || href.is_empty())
-        {
-            elem.add_event_listener_with_callback("click", callback.as_ref().unchecked_ref())
-                .map_err(Error::from)
-                .with_err_msg("could not set callback")?;
-        }
-
-        callback.forget();
+        hydrate_link(elem)?;
     }
 
     Ok(())
