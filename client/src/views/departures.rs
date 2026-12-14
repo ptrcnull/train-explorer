@@ -36,7 +36,7 @@ impl View for DeparturesView {
 
         let deps = api.departures(&self.stop).await?;
 
-        let text = fragments::departures::page(&deps);
+        let text = fragments::departures::page(&self.stop, &deps);
 
         self.el.class_list().remove_1("disabled")?;
         self.el.set_inner_html(&text.into_string());

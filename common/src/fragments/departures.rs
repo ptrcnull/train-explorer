@@ -2,23 +2,13 @@ use maud::{Markup, html};
 
 use crate::{paths, types::departure::Departure};
 
-pub fn page(deps: &[Departure]) -> Markup {
+pub fn page(stop_name: &str, deps: &[Departure]) -> Markup {
     html! {
         nav {
-            (header())
+            (crate::fragments::search::header(stop_name))
         }
         article {
             (departures(deps))
-        }
-    }
-}
-
-pub fn header() -> Markup {
-    html! {
-        nav-main {
-            form action="/departures" {
-                input type="text" name="stop" placeholder="Search stations...";
-            }
         }
     }
 }

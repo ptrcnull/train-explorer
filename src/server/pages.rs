@@ -85,7 +85,7 @@ pub fn departures(db: &Mutex<Database>, station: String) -> Response {
 
     let text = page(
         &format!("{station} – trains"),
-        fragments::departures::page(&deps),
+        fragments::departures::page(&station, &deps),
     );
 
     Response::html(text)
