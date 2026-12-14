@@ -1,10 +1,30 @@
-use std::collections::HashMap;
+use std::{cell::RefCell, rc::Rc};
 
-use wasm_bindgen::{
-    JsValue,
-    prelude::{Upcast, wasm_bindgen},
-};
-use web_sys::{Element, Url, UrlSearchParams, window};
+use wasm_bindgen::{JsValue, prelude::wasm_bindgen};
+use web_sys::{Element, js_sys::futures::spawn_local, window};
+
+thread_local! {
+    pub static APP_INSTANCE: Rc<RefCell<App>> = Rc::new(RefCell::new(App::new_auto().unwrap()));
+}
+
+#[wasm_bindgen]
+pub struct AppWrapper;
+
+#[wasm_bindgen]
+impl AppWrapper {
+    #[wasm_bindgen(constructor)]
+    pub fn new() -> Result<Self, JsValue> {
+        let _ = APP_INSTANCE.with(|app| app.clone());
+
+        Ok(Self)
+    }
+
+    pub async fn navigate(&mut self, path: &str, from_pop_state: bool) -> Result<(), Error> {
+        let app = APP_INSTANCE.with(|app| app.clone());
+        let mut app = app.borrow_mut();
+        app.navigate(path, from_pop_state).await
+    }
+}
 
 use crate::{
     console,
@@ -17,18 +37,25 @@ mod data;
 
 pub use data::AppData;
 
-#[wasm_bindgen]
 pub struct App {
     el: Element,
     data: AppData,
     view: Box<dyn View>,
 }
 
+pub fn navigate(href: String) {
+    spawn_local(async move {
+        let app = APP_INSTANCE.with(|app| app.clone());
+        let mut app = app.borrow_mut();
+        if let Err(err) = app.navigate(&href, false).await {
+            console::error("could not navigate!");
+            console::error(&format!("Error: {err}"));
+        };
+    });
+}
 
-#[wasm_bindgen]
 impl App {
-    #[wasm_bindgen(constructor)]
-    pub fn new(el: Element, init: String) -> Result<Self, JsValue> {
+    pub fn new(el: Element, init: String) -> Result<Self, Error> {
         let data = AppData::parse(&init)?;
 
         let mut app = App {
@@ -43,7 +70,7 @@ impl App {
         Ok(app)
     }
 
-    pub fn new_auto() -> Result<Self, JsValue> {
+    pub fn new_auto() -> Result<Self, Error> {
         let window = window().with_err_msg("no window")?;
         let document = window.document().with_err_msg("no document")?;
         let element = document
@@ -64,7 +91,7 @@ impl App {
         Ok(())
     }
 
-    pub async fn navigate(&mut self, path: &str, from_pop_state: bool) -> Result<(), JsValue> {
+    pub async fn navigate(&mut self, path: &str, from_pop_state: bool) -> Result<(), Error> {
         let old_view = self.data.view_name.clone();
 
         if !path.is_empty() {
