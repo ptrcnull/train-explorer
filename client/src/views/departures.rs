@@ -1,6 +1,4 @@
-
-
-
+use async_trait::async_trait;
 use common::fragments;
 
 use web_sys::Element;
@@ -21,6 +19,7 @@ impl DeparturesView {
     }
 }
 
+#[async_trait(?Send)]
 impl View for DeparturesView {
     async fn update(&mut self, data: &AppData) -> Result<(), Error> {
         self.stop = data.args.first().cloned().unwrap_or_default();

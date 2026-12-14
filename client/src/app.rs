@@ -10,14 +10,14 @@ use crate::{
     console,
     error::{Error, WithError as _},
     hydrate::hydrate_links,
-    views::{View, ViewImpl},
+    views::{View, new_view},
 };
 
 #[wasm_bindgen]
 pub struct App {
     el: Element,
     data: AppData,
-    view: ViewImpl,
+    view: Box<dyn View>,
 }
 
 #[derive(Debug, Default)]
@@ -75,7 +75,7 @@ impl App {
         let data = AppData::parse(&init)?;
 
         let mut app = App {
-            view: ViewImpl::new(el.clone(), &data),
+            view: new_view(el.clone(), &data),
             el,
             data: AppData::default(),
         };
@@ -132,7 +132,7 @@ impl App {
             self.view.update(&self.data).await?;
         } else {
             let el = self.el.clone();
-            self.view = ViewImpl::new(el, &self.data);
+            self.view = new_view(el, &self.data);
             self.view.render().await?;
         }
 

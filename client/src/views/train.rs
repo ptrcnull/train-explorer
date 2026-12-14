@@ -1,3 +1,4 @@
+use async_trait::async_trait;
 use common::{fragments, types::train::DetailedTrain};
 use web_sys::{Element, js_sys::Date};
 
@@ -60,6 +61,7 @@ impl TrainView {
     }
 }
 
+#[async_trait(?Send)]
 impl View for TrainView {
     async fn update(&mut self, data: &AppData) -> Result<(), Error> {
         crate::console::log(&format!("update with data: {data:?}"));

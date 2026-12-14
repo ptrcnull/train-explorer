@@ -1,4 +1,5 @@
 use crate::{app::AppData, error::Error, views::View};
+use async_trait::async_trait;
 use web_sys::Element;
 
 pub struct NotFoundView {
@@ -11,9 +12,10 @@ impl NotFoundView {
     }
 }
 
+#[async_trait(?Send)]
 impl View for NotFoundView {
     async fn update(&mut self, _data: &AppData) -> Result<(), Error> {
-        Ok(())
+        self.render().await
     }
 
     async fn render(&mut self) -> Result<(), Error> {
