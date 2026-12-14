@@ -1,7 +1,7 @@
 use common::types::{departure::Departure, stop::Stop, train::DetailedTrain};
 use serde::Deserialize;
-use wasm_bindgen::{JsCast as _, JsValue, prelude::wasm_bindgen};
-use web_sys::{Request, RequestInit, RequestMode, Response, js_sys::futures::JsFuture};
+use wasm_bindgen::{JsCast as _, prelude::wasm_bindgen};
+use web_sys::{Request, RequestInit, RequestMode, Response};
 
 use crate::error::{Error, WithError, bail};
 
@@ -23,7 +23,7 @@ impl ApiClient {
         let request = Request::new_with_str_and_init(&url, &opts)?;
 
         let window = web_sys::window().unwrap();
-        let resp_value = JsFuture::from(window.fetch_with_request(&request)).await?;
+        let resp_value = window.fetch_with_request(&request).await?;
 
         // `resp_value` is a `Response` object.
         assert!(resp_value.is_instance_of::<Response>());
@@ -36,19 +36,17 @@ impl ApiClient {
         }
 
         // Convert this other `Promise` into a rust `Future`.
-        let json = JsFuture::from(resp.json()?).await?;
+        let json = resp.json()?.await?;
 
         let value = serde_wasm_bindgen::from_value(json).with_err_msg("could not parse value")?;
 
         Ok(value)
     }
 
-    pub(crate) async fn stops(&self, search: &str) -> Result<JsValue, JsValue> {
+    pub(crate) async fn stops(&self, search: &str) -> Result<Vec<Stop>, Error> {
         let url = common::paths::v1_stops_search::link(search);
 
-        let res = self.get::<Vec<Stop>>(&url).await?;
-
-        Ok(serde_wasm_bindgen::to_value(&res)?)
+        self.get(&url).await
     }
 
     pub(crate) async fn departures(&self, stop: &str) -> Result<Vec<Departure>, Error> {
