@@ -55,4 +55,16 @@ nav {
             height: 100vh;
         }
     }
+
+    & form {
+        display: contents;
+
+        & input {
+            box-sizing: border-box;
+
+            height: 90%;
+            width: 100%;
+            border: none;
+        }
+    }
 }
