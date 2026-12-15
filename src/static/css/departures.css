@@ -23,8 +23,8 @@ train-row {
 }
 
 train-comm {
-    width: 8rem;
-    font-size: 1.5rem;
+    width: 6em;
+    font-size: var(--font-size-comm);
 
     & a {
         text-decoration: none;
@@ -49,7 +49,7 @@ train-remarks:empty:before {
 }
 
 train-headsign {
-    font-size: 2rem;
+    font-size: var(--font-size-headsign);
 }
 
 train-departure {

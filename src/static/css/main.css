@@ -8,6 +8,16 @@
 :root {
     --main-fg: #000000;
     --main-fg-accent: rgba(0, 0, 128);
+
+    --font-size-comm: 1.5rem;
+    --font-size-headsign: 2rem;
+}
+
+@media screen and (max-width: 600px) {
+    :root {
+        --font-size-comm: 1.2rem;
+        --font-size-headsign: 1.5rem;
+    }
 }
 
 @media (prefers-color-scheme: dark) {
