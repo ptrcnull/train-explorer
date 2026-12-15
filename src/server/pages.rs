@@ -126,6 +126,11 @@ fn get_today() -> String {
 }
 
 pub fn train(db: &Mutex<Database>, date: Option<String>, num: String) -> Response {
+    if num.is_empty() {
+        let text = page("trains", fragments::train::page_search());
+        return Response::html(text);
+    }
+
     let date = date.unwrap_or_else(get_today);
 
     let train = match v1::train::find_train(db, &date, &num) {
