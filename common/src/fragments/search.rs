@@ -5,6 +5,7 @@ use crate::{paths, types::stop::Stop};
 pub fn page(search: &str, stops: &[Stop]) -> Markup {
     html! {
         nav {
+            (super::navbar::sidebar_button())
             (header(search))
         }
         article {

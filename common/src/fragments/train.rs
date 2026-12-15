@@ -5,6 +5,7 @@ use crate::{paths, types::train::DetailedTrain};
 pub fn page(train: &DetailedTrain) -> Markup {
     html! {
         nav {
+            (super::navbar::sidebar_button())
             (header(train))
         }
         article {
@@ -16,6 +17,7 @@ pub fn page(train: &DetailedTrain) -> Markup {
 pub fn page_search() -> Markup {
     html! {
         nav {
+            (super::navbar::sidebar_button())
             (super::search::header_train(""))
         }
         article {}
@@ -25,6 +27,7 @@ pub fn page_search() -> Markup {
 pub fn page_error(name: &str, error: &str) -> Markup {
     html! {
         nav {
+            (super::navbar::sidebar_button())
             nav-main {
                 (name)
             }

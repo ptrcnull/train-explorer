@@ -5,6 +5,7 @@ use crate::paths;
 pub fn page() -> Markup {
     html! {
         nav {
+            (super::navbar::sidebar_button())
             (super::search::header(""))
         }
         article {

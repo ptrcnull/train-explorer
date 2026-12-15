@@ -5,6 +5,7 @@ use crate::{paths, types::departure::Departure};
 pub fn page(stop_name: &str, deps: &[Departure]) -> Markup {
     html! {
         nav {
+            (super::navbar::sidebar_button())
             (crate::fragments::search::header(stop_name))
         }
         article {
