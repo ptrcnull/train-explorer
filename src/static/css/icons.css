@@ -23,3 +23,7 @@
   -moz-osx-font-smoothing: grayscale;
   color: var(--main-fg);
 }
+
+a.material-icons {
+    text-decoration: none;
+}
