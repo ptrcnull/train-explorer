@@ -22,6 +22,7 @@ fn page_with_data(
                 title { (title) }
                 link rel="stylesheet" href="/css/main.css";
                 link rel="stylesheet" href="/css/select.css";
+                link rel="icon" type="image/svg+xml" href="/favicon.svg";
             }
             body {
                 (sidebar())

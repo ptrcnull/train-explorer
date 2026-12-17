@@ -84,6 +84,8 @@ impl Server {
 
             (GET) ["/fonts/MaterialIcons.woff2"] => Response::from_data("font/woff2", load_file!("../static/fonts/MaterialIcons.woff2")),
 
+            (GET) ["/favicon.svg"] => Response::from_data("image/svg+xml", load_file!("../static/favicon.svg")),
+
             // "api"
             (GET) ["/output/{filename}", filename: String] => {
                 self.generate_json(filename.strip_suffix(".json").unwrap_or(&filename))
