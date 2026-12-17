@@ -322,6 +322,7 @@ dependencies = [
  "async-trait",
  "blehrror",
  "common",
+ "console_error_panic_hook",
  "percent-encoding",
  "serde",
  "serde-wasm-bindgen",
@@ -347,9 +348,20 @@ name = "common"
 version = "0.1.0"
 dependencies = [
  "http-paths",
+ "jiff 1.1.1",
  "maud",
  "percent-encoding",
  "serde",
+]
+
+[[package]]
+name = "console_error_panic_hook"
+version = "0.1.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a06aeb73f470f66dcdbf7223caeebb85984942f22f1adb2a088cf9668146bbbc"
+dependencies = [
+ "cfg-if",
+ "wasm-bindgen",
 ]
 
 [[package]]

@@ -10,6 +10,7 @@ crate-type = ["cdylib"]
 async-trait = "0.1.92"
 blehrror = "0.4.0"
 common = { path = "../common" }
+console_error_panic_hook = "0.1.7"
 percent-encoding = "2.3.2"
 serde = "1.0.229"
 serde-wasm-bindgen = "0.6.5"

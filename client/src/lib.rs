@@ -19,6 +19,8 @@ use crate::hydrate::hydrate_app;
 
 #[wasm_bindgen(start)]
 fn run() -> Result<(), JsValue> {
+    std::panic::set_hook(Box::new(console_error_panic_hook::hook));
+
     let window = web_sys::window().expect("no global `window` exists");
     let document = window.document().expect("should have a document on window");
     let body = document.body().expect("should have body");
