@@ -1,7 +1,5 @@
 use maud::{Markup, html};
 
-use crate::paths;
-
 pub fn page() -> Markup {
     html! {
         nav {
@@ -9,8 +7,16 @@ pub fn page() -> Markup {
             (super::search::header(""))
         }
         article {
-            form action=(paths::search::link()) {
-                input type="text" name="train" placeholder="Train number";
+            section {
+                p {
+                    "app for viewing schedules of PKP Intercity trains (and possibly more?)"
+                }
+                p {
+                    "design heavily inspired by "
+                    a href="https://bahn.expert/about" { "bahn.expert" }
+                    " by "
+                    a href="https://chaos.social/@marudor" { "marudor" }
+                }
             }
         }
     }

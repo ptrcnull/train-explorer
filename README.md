@@ -1,3 +1,9 @@
 # pkpic-spotter-rust
 
-slightly more complex backend for pkpic-spotter
+(originally, slightly more complex backend for [pkpic-spotter](https://git.ddd.rip/ptrcnull/pkpic-spotter))
+
+app for viewing schedules of PKP Intercity trains (and possibly more?)
+
+design heavily inspired by [bahn.expert](https://bahn.expert/about) by [marudor](https://chaos.social/@marudor)
+
+live instance: https://beta.trains.ptrc.gay
