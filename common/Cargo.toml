@@ -8,3 +8,4 @@ http-paths = { version = "0.1", registry-index = "sparse+https://git.ddd.rip/api
 percent-encoding = "2.3.2"
 maud = "0.27.0"
 serde = { version = "1.0.229", features = ["derive"] }
+jiff = "1.1.1"

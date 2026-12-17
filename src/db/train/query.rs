@@ -245,6 +245,7 @@ impl Database {
 
         let train = DetailedTrain {
             id: train.id,
+            date: train.date,
             category: train.category,
             comm: train.comm,
             number: train.number,

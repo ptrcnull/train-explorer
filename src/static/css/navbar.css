@@ -2,8 +2,8 @@ nav {
     box-sizing: border-box;
 
     width: 100%;
-    min-height: 3rem;
-    height: 3rem;
+    min-height: var(--height-navbar);
+    height: var(--height-navbar);
     padding: 0 0.2rem;
 
     border-bottom: 1px solid var(--separator);

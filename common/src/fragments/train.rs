@@ -1,3 +1,4 @@
+use jiff::{ToSpan, civil::Date};
 use maud::{Markup, html};
 
 use crate::{paths, types::train::DetailedTrain};
@@ -59,7 +60,21 @@ pub fn header(train: &DetailedTrain) -> Markup {
 }
 
 pub fn train_details(train: &DetailedTrain) -> Markup {
+    let date: Date = train.date.parse().unwrap();
+    let prev_date = date - 1.day();
+    let next_date = date + 1.day();
+
     html! {
+        controls-row {
+            a.material-icons href=(paths::train_with_date::link(&train.comm, &prev_date.to_string())) {
+                "chevron_left"
+            }
+            (&train.date)
+            a.material-icons href=(paths::train_with_date::link(&train.comm, &next_date.to_string())) {
+                "chevron_right"
+            }
+        }
+
         @for stop in &train.stops {
             stop-row .passenger[stop.passenger] {
                 stop-times .scheduled {

@@ -23,6 +23,16 @@ nav:has(train-name) {
     }
 }
 
+controls-row {
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+
+    min-height: var(--height-navbar);
+    height: var(--height-navbar);
+}
+
 stop-row {
     display: flex;
     flex-direction: row;

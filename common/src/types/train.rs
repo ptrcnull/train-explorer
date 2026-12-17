@@ -13,6 +13,7 @@ pub struct Train {
 #[derive(Serialize, Deserialize)]
 pub struct DetailedTrain {
     pub id: String,
+    pub date: String,
     pub category: String,
     pub comm: String,
     pub number: String,
