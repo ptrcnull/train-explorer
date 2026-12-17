@@ -36,6 +36,10 @@ fn get_target<T: JsCast>(ev: &Event) -> Result<T, Error> {
 }
 
 fn link_callback(ev: Event) -> Result<(), JsValue> {
+    if ev.default_prevented() {
+        return Ok(());
+    }
+
     ev.prevent_default();
 
     let target: HtmlAnchorElement = get_target(&ev)?;
