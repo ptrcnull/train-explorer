@@ -27,8 +27,11 @@ impl TrainView {
     }
 
     fn update_params(&mut self, data: &AppData) {
-        let (id, date) = if let Ok(Some(mut data)) = get_data(&self.el) {
-            (data.remove("train-id").unwrap(), None)
+        let (id, date) = if let Ok(Some(mut data)) = get_data(&self.el)
+            && let Some(id) = data.remove("train-id")
+            && false
+        {
+            (id, None)
         } else {
             let mut args = data.args.iter().cloned();
             let first = args.next().unwrap_or_default();
