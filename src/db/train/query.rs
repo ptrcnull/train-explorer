@@ -315,6 +315,28 @@ impl From<StopTime> for DetailedTrainStopTime {
 
 impl From<DetailedTrainRow> for DetailedTrainStop {
     fn from(value: DetailedTrainRow) -> Self {
+        let platform_arr = match (&value.arrival.platform, &value.arrival.track) {
+            (Some(pl), Some(tr)) => Some(format!("{pl} / {tr}")),
+            (Some(pl), None) => Some(pl.clone()),
+            (None, Some(tr)) => Some(format!("??? / {tr}")),
+            (None, None) => None,
+        };
+
+        let platform_dep = match (&value.departure.platform, &value.departure.track) {
+            (Some(pl), Some(tr)) => Some(format!("{pl} / {tr}")),
+            (Some(pl), None) => Some(pl.clone()),
+            (None, Some(tr)) => Some(format!("??? / {tr}")),
+            (None, None) => None,
+        };
+
+        let (platform, new_platform) = match (platform_arr, platform_dep) {
+            (Some(arr), Some(dep)) if arr == dep => (Some(arr), None),
+            (Some(arr), Some(dep)) => (Some(arr), Some(dep)),
+            (Some(arr), None) => (Some(arr), None),
+            (None, Some(dep)) => (Some(dep), None),
+            (None, None) => (None, None),
+        };
+
         DetailedTrainStop {
             id: value.stop.id,
             passenger: value.passenger,
@@ -322,6 +344,8 @@ impl From<DetailedTrainRow> for DetailedTrainStop {
             name: value.stop.plk_name.unwrap_or(value.stop.kpd_name),
             arrival: DetailedTrainStopTime::from(value.arrival),
             departure: DetailedTrainStopTime::from(value.departure),
+            platform,
+            new_platform,
         }
     }
 }

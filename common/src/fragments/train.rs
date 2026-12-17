@@ -80,6 +80,19 @@ pub fn train_details(train: &DetailedTrain) -> Markup {
                         (&stop.name)
                     }
                 }
+
+                stop-platform {
+                    stop-platform-current {
+                        @if let Some(platform) = &stop.platform {
+                            (platform)
+                        }
+                    }
+                    stop-platform-new {
+                        @if let Some(platform) = &stop.new_platform {
+                            (platform)
+                        }
+                    }
+                }
             }
         }
     }

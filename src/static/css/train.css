@@ -58,3 +58,10 @@ stop-name {
         color: var(--main-fg);
     }
 }
+
+stop-platform {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}

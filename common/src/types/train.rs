@@ -28,6 +28,8 @@ pub struct DetailedTrainStop {
     pub name: String,
     pub arrival: DetailedTrainStopTime,
     pub departure: DetailedTrainStopTime,
+    pub platform: Option<String>,
+    pub new_platform: Option<String>,
 }
 
 #[derive(Serialize, Deserialize)]
