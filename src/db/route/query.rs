@@ -41,7 +41,7 @@ impl Database {
                     .nullable(),
                 (stops::kpd_name, stops::plk_name).nullable(),
             ))
-            .get_results::<RouteSelector>(&mut self.conn)
+            .get_results::<RouteSelector>(&mut self.conn()?)
             .with_err_msg("could not make database query")?;
 
         let mut routes: HashMap<i32, Vec<RouteItem>> = HashMap::new();

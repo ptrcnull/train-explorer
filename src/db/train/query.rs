@@ -30,7 +30,7 @@ impl Database {
         schema::trains::table
             .select(schema::trains::date)
             .distinct()
-            .get_results::<String>(&mut self.conn)
+            .get_results::<String>(&mut self.conn()?)
             .with_err_msg("could not get dates")
     }
 
@@ -51,7 +51,7 @@ impl Database {
             .distinct()
             .inner_join(routes::table.on(routes::id.eq(trains::route)))
             .select(select)
-            .get_results::<CommonTrainRow>(&mut self.conn)
+            .get_results::<CommonTrainRow>(&mut self.conn()?)
             .with_err_msg("could not get trains")?;
 
         let mut trains = vec![];
@@ -178,7 +178,7 @@ impl Database {
             .inner_join(st_last.on(st_last_id.eq(se_last_st)))
             .select(select)
             .order_by(st_first_time)
-            .get_results::<(RowTrain, RowStop, RowStop)>(&mut self.conn)
+            .get_results::<(RowTrain, RowStop, RowStop)>(&mut self.conn()?)
             .with_err_msg("could not get trains")?;
 
         let trains = rows
@@ -240,7 +240,7 @@ impl Database {
                 st_arr.fields(stop_times::all_columns),
                 st_dep.fields(stop_times::all_columns),
             ))
-            .get_results::<DetailedTrainRow>(&mut self.conn)
+            .get_results::<DetailedTrainRow>(&mut self.conn()?)
             .with_err_msg("could not execute query")?;
 
         let train = DetailedTrain {
@@ -266,7 +266,7 @@ impl Database {
         let train = trains::table
             .filter(trains::id.eq(id))
             .limit(1)
-            .first::<Train>(&mut self.conn)
+            .first::<Train>(&mut self.conn()?)
             .map_err(|err| match err {
                 diesel::result::Error::NotFound => error!(NotFound, "train not found"),
                 _ => error!("could not get train: {err}"),
@@ -285,7 +285,7 @@ impl Database {
                     .and(trains::number.eq(num).or(trains::comm.eq(num))),
             )
             .limit(1)
-            .first::<Train>(&mut self.conn)
+            .first::<Train>(&mut self.conn()?)
             .map_err(|err| match err {
                 diesel::result::Error::NotFound => error!(NotFound, "train not found"),
                 _ => error!("could not get train: {err}"),

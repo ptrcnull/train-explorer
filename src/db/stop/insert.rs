@@ -22,7 +22,7 @@ impl Database {
                 kpd_name.eq(excluded(kpd_name)),
                 plk_name.eq(excluded(plk_name)),
             ))
-            .execute(&mut self.conn)
+            .execute(&mut self.conn()?)
             .with_err_msg("could not save stops")?;
 
         Ok(())

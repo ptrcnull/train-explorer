@@ -1,7 +1,12 @@
-use std::collections::{HashMap, HashSet};
+use std::{
+    collections::{HashMap, HashSet},
+    time::Duration,
+};
 
 use diesel::{
-    Connection as _, ExpressionMethods, RunQueryDsl, SaveChangesDsl, SqliteConnection,
+    ExpressionMethods, RunQueryDsl, SaveChangesDsl, SqliteConnection,
+    connection::SimpleConnection as _,
+    r2d2::{ConnectionManager, Pool, PooledConnection},
     upsert::excluded,
 };
 
@@ -32,7 +37,7 @@ pub use train::models::{Train, TrainRef};
 pub use vehicle::models::{NewVehicle, Vehicle};
 
 pub struct Database {
-    conn: SqliteConnection,
+    pool: Pool<ConnectionManager<SqliteConnection>>,
 }
 
 fn split_u64(v: u64) -> (i32, i32) {
@@ -42,24 +47,62 @@ fn split_u64(v: u64) -> (i32, i32) {
     (hi as i32, lo as i32)
 }
 
+#[derive(Debug)]
+pub struct ConnectionOptions {
+    pub enable_wal: bool,
+    pub enable_foreign_keys: bool,
+    pub busy_timeout: Option<Duration>,
+}
+
+impl diesel::r2d2::CustomizeConnection<SqliteConnection, diesel::r2d2::Error>
+    for ConnectionOptions
+{
+    fn on_acquire(&self, conn: &mut SqliteConnection) -> Result<(), diesel::r2d2::Error> {
+        (|| {
+            if self.enable_wal {
+                conn.batch_execute("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;")?;
+            }
+            if self.enable_foreign_keys {
+                conn.batch_execute("PRAGMA foreign_keys = ON;")?;
+            }
+            if let Some(d) = self.busy_timeout {
+                conn.batch_execute(&format!("PRAGMA busy_timeout = {};", d.as_millis()))?;
+            }
+            Ok(())
+        })()
+        .map_err(diesel::r2d2::Error::QueryError)
+    }
+}
+
 impl Database {
     pub fn connect() -> Result<Self, Error> {
         let database_url =
             std::env::var("DATABASE_URL").with_err_msg("DATABASE_URL must be set")?;
 
-        let conn = SqliteConnection::establish(&database_url)
-            .with_err_msg("Error connecting to database")?;
+        let pool = Pool::builder()
+            .max_size(16)
+            .connection_customizer(Box::new(ConnectionOptions {
+                enable_wal: true,
+                enable_foreign_keys: true,
+                busy_timeout: Some(Duration::from_secs(30)),
+            }))
+            .build(ConnectionManager::<SqliteConnection>::new(&database_url))
+            .with_err_msg("meow")?;
 
-        let mut db = Self { conn };
+        let mut db = Self { pool };
 
         db.run_migrations()?;
 
         Ok(db)
     }
 
+    pub fn conn(&self) -> Result<PooledConnection<ConnectionManager<SqliteConnection>>, Error> {
+        self.pool.get().with_err_msg("get DB connection from pool")
+    }
+
     pub fn insert_stops(&mut self, stops: &HashMap<i32, kpd::Stop>) -> Result<(), Error> {
         let existing = schema::stops::table
-            .load::<Stop>(&mut self.conn)
+            .load::<Stop>(&mut self.conn()?)
             .with_err_msg("could not get stops from db")?
             .into_iter()
             .map(|stop| (stop.id, stop))
@@ -109,11 +152,11 @@ impl Database {
     }
 
     pub fn insert_stop_times<'a>(
-        &mut self,
+        &self,
         stop_times: HashSet<NewStopTime<'a>>,
     ) -> Result<HashMap<NewStopTime<'a>, i32>, Error> {
         let existing = schema::stop_times::table
-            .load::<StopTime>(&mut self.conn)
+            .load::<StopTime>(&mut self.conn()?)
             .with_err_msg("could not get stop times")?;
 
         let existing_map = existing
@@ -138,7 +181,7 @@ impl Database {
 
         let created = diesel::insert_into(schema::stop_times::table)
             .values(&missing)
-            .get_results::<StopTime>(&mut self.conn)
+            .get_results::<StopTime>(&mut *self.conn()?)
             .with_err_msg("could not insert stop times")?;
 
         for (time_ref, new_time) in missing.into_iter().zip(created) {
@@ -154,7 +197,7 @@ impl Database {
         stop_events: HashSet<NewStopEvent>,
     ) -> Result<HashMap<NewStopEvent, i32>, Error> {
         let existing = schema::stop_events::table
-            .load::<StopEvent>(&mut self.conn)
+            .load::<StopEvent>(&mut self.conn()?)
             .with_err_msg("could not get stop events")?;
 
         let mut existing_map = existing
@@ -169,7 +212,7 @@ impl Database {
 
         let created = diesel::insert_into(schema::stop_events::table)
             .values(&missing)
-            .get_results::<StopEvent>(&mut self.conn)
+            .get_results::<StopEvent>(&mut *self.conn()?)
             .with_err_msg("could not insert stop events")?;
 
         for ev in created {
@@ -185,7 +228,7 @@ impl Database {
         routes: &HashMap<i32, kpd::Route>,
     ) -> Result<HashMap<i32, i32>, Error> {
         let existing = schema::routes::table
-            .load::<Route>(&mut self.conn)
+            .load::<Route>(&mut self.conn()?)
             .with_err_msg("could not get routes from db")?;
 
         let existing_set = existing
@@ -299,7 +342,7 @@ impl Database {
         let created = timed!("insert routes", {
             diesel::insert_into(schema::routes::table)
                 .values(&new_routes)
-                .get_results::<Route>(&mut self.conn)
+                .get_results::<Route>(&mut *self.conn()?)
                 .with_err_msg("could not insert routes")?
         });
 
@@ -319,7 +362,7 @@ impl Database {
         timed!("insert route stops", {
             diesel::insert_into(schema::route_stops::table)
                 .values(&stops)
-                .execute(&mut self.conn)
+                .execute(&mut self.conn()?)
                 .with_err_msg("oops!")?;
         });
 
@@ -332,7 +375,7 @@ impl Database {
         routes: &HashMap<i32, i32>,
     ) -> Result<(), Error> {
         let existing_trains = schema::trains::table
-            .load::<Train>(&mut self.conn)
+            .load::<Train>(&mut self.conn()?)
             .with_err_msg("could not get trains")?
             .into_iter()
             .map(|train| (train.id.clone(), train))
@@ -421,12 +464,12 @@ impl Database {
             timed!("  remove trains", {
                 diesel::delete(schema::trains::table)
                     .filter(schema::trains::id.eq_any(&remove))
-                    .execute(&mut self.conn)
+                    .execute(&mut self.conn()?)
                     .with_err_msg("could not remove trains")?;
 
                 diesel::delete(schema::vehicles::table)
                     .filter(schema::vehicles::train.eq_any(&remove))
-                    .execute(&mut self.conn)
+                    .execute(&mut self.conn()?)
                     .with_err_msg("could not remove vehicles")?;
             });
         }
@@ -448,7 +491,7 @@ impl Database {
                             category.eq(excluded(category)),
                             route.eq(excluded(route)),
                         ))
-                        .execute(&mut self.conn)
+                        .execute(&mut self.conn()?)
                         .with_err_msg("could not update trains")?;
                 }
             });
@@ -460,7 +503,7 @@ impl Database {
 
                 diesel::delete(schema::vehicles::table)
                     .filter(schema::vehicles::train.eq_any(&trains))
-                    .execute(&mut self.conn)
+                    .execute(&mut self.conn()?)
                     .with_err(|| error!("could not remove vehicles"))?;
             });
 
@@ -469,7 +512,7 @@ impl Database {
 
                 diesel::insert_into(schema::vehicles::table)
                     .values(vehicles)
-                    .execute(&mut self.conn)
+                    .execute(&mut self.conn()?)
                     .with_err_msg("could not insert vehicles")?;
             });
         }
@@ -489,7 +532,7 @@ impl Database {
                         category.eq(excluded(category)),
                         route.eq(excluded(route)),
                     ))
-                    .execute(&mut self.conn)
+                    .execute(&mut self.conn()?)
                     .with_err_msg("could not insert trains")?;
             });
         }
@@ -498,7 +541,7 @@ impl Database {
             timed!("  insert vehicles", {
                 diesel::insert_into(schema::vehicles::table)
                     .values(&vehicles_insert)
-                    .execute(&mut self.conn)
+                    .execute(&mut self.conn()?)
                     .with_err_msg("could not insert vehicles")?;
             });
         }
@@ -516,7 +559,7 @@ impl Database {
 
     pub fn insert_plk_stops(&mut self, stops: HashMap<u32, MapObject>) -> Result<(), Error> {
         let mut existing = schema::stops::table
-            .load::<Stop>(&mut self.conn)
+            .load::<Stop>(&mut self.conn()?)
             .with_err_msg("could not get stops")?
             .into_iter()
             .map(|stop| (stop.id, stop))
@@ -539,7 +582,7 @@ impl Database {
         if !update.is_empty() {
             timed!("update plk stops", {
                 for stop in update {
-                    stop.save_changes::<Stop>(&mut self.conn)
+                    stop.save_changes::<Stop>(&mut self.conn()?)
                         .with_err_msg("could not update stop plk name")?;
                 }
             });
