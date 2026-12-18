@@ -52,7 +52,7 @@ fn link_callback(ev: Event) -> Result<(), JsValue> {
         spawn_local(async move {
             let mut app = app.borrow_mut();
             if let Err(err) = app.refresh().await {
-                console::error(&format!("could not refresh view: {err}"));
+                console::error!("could not refresh view: {err}");
             }
         });
         return Ok(());

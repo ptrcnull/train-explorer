@@ -48,8 +48,7 @@ pub fn navigate(href: String) {
         let app = APP_INSTANCE.with(|app| app.clone());
         let mut app = app.borrow_mut();
         if let Err(err) = app.navigate(&href, false).await {
-            console::error("could not navigate!");
-            console::error(&format!("Error: {err}"));
+            console::error!("could not navigate: {err}");
         };
     });
 }
