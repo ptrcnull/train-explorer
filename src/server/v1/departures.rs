@@ -1,5 +1,3 @@
-use std::sync::Mutex;
-
 use common::types::{departure::Departure, stop::Stop};
 use jiff::Timestamp;
 use rouille::Response;
@@ -10,8 +8,7 @@ use crate::{
     error::{Error, WithError, bail},
 };
 
-pub fn get_stop(db: &Mutex<Database>, name: &str) -> Result<Stop, Error> {
-    let mut db = db.lock().unwrap();
+pub fn get_stop(db: &Database, name: &str) -> Result<Stop, Error> {
     let mut stops = db.get_stops_by_name(name)?;
 
     let stop = if let Some(idx) = stops
@@ -31,7 +28,7 @@ pub fn get_stop(db: &Mutex<Database>, name: &str) -> Result<Stop, Error> {
     })
 }
 
-pub fn get_raw(db: &Mutex<Database>, name: &str) -> Result<Vec<Departure>, Error> {
+pub fn get_raw(db: &Database, name: &str) -> Result<Vec<Departure>, Error> {
     let name = name.replace('+', " ");
 
     let stop = get_stop(db, &name)?;
@@ -39,21 +36,19 @@ pub fn get_raw(db: &Mutex<Database>, name: &str) -> Result<Vec<Departure>, Error
     get_raw_id(db, stop.id)
 }
 
-pub fn get_raw_id(db: &Mutex<Database>, id: i32) -> Result<Vec<Departure>, Error> {
+pub fn get_raw_id(db: &Database, id: i32) -> Result<Vec<Departure>, Error> {
     let now = Timestamp::now()
         .in_tz("Europe/Warsaw")
         .with_err_msg("could not get current time")?;
 
     let date = now.date().to_string();
 
-    let mut db = db.lock().unwrap();
-
     let departures = db.get_departures_from_stop(date.clone(), id)?;
 
     Ok(departures)
 }
 
-pub fn get(db: &Mutex<Database>, name: &str) -> Response {
+pub fn get(db: &Database, name: &str) -> Response {
     let departures = try_or_error!(get_raw(db, name));
 
     Response::json(&departures)

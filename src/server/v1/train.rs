@@ -1,5 +1,3 @@
-use std::sync::Mutex;
-
 use common::types::train::DetailedTrain;
 use rouille::Response;
 use rouille_util::try_or_error;
@@ -9,25 +7,21 @@ use crate::{
     error::{Error, bail},
 };
 
-pub fn get_train_raw(db: &Mutex<Database>, id: &str) -> Result<DetailedTrain, Error> {
+pub fn get_train_raw(db: &Database, id: &str) -> Result<DetailedTrain, Error> {
     let id = id.replace('_', "/");
-
-    let mut db = db.lock().unwrap();
 
     let train = db.get_train_by_id(&id)?;
 
     db.get_detailed_train(train)
 }
 
-pub fn get_train(db: &Mutex<Database>, id: &str) -> Response {
+pub fn get_train(db: &Database, id: &str) -> Response {
     let train = try_or_error!(get_train_raw(db, id));
 
     Response::json(&train)
 }
 
-pub fn find_raw_train(db: &Mutex<Database>, date: &str, num: &str) -> Result<db::Train, Error> {
-    let mut db = db.lock().unwrap();
-
+pub fn find_raw_train(db: &Database, date: &str, num: &str) -> Result<db::Train, Error> {
     if num.contains('-')
         && let Ok(train) = db.get_train_by_id(num)
     {
@@ -55,17 +49,15 @@ pub fn find_raw_train(db: &Mutex<Database>, date: &str, num: &str) -> Result<db:
     bail!(NotFound, "train not found: {date}/{num}")
 }
 
-pub fn find_train(db: &Mutex<Database>, date: &str, num: &str) -> Result<DetailedTrain, Error> {
+pub fn find_train(db: &Database, date: &str, num: &str) -> Result<DetailedTrain, Error> {
     let num = num.replace('_', "/");
 
     let train = find_raw_train(db, date, &num)?;
 
-    let mut db = db.lock().unwrap();
-
     db.get_detailed_train(train)
 }
 
-pub fn get_train_by_date(db: &Mutex<Database>, date: &str, num: &str) -> Response {
+pub fn get_train_by_date(db: &Database, date: &str, num: &str) -> Response {
     let train = try_or_error!(find_train(db, date, num));
 
     Response::json(&train)

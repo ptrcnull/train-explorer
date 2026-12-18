@@ -10,7 +10,7 @@ use crate::error::{Error, WithError as _, error};
 
 impl Database {
     pub fn get_routes<I: IntoIterator<Item = i32>>(
-        &mut self,
+        &self,
         route_ids: I,
     ) -> Result<HashMap<i32, Vec<RouteItem>>, Error> {
         use schema::{route_stops, stop_events, stop_times, stops};

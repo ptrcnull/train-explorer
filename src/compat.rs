@@ -101,7 +101,7 @@ fn get_train_stops(route: &[RouteItem], vehicles: &[Vehicle]) -> Vec<JStop> {
         .collect::<Vec<_>>()
 }
 
-pub fn get_trains_for_date(db: &mut Database, date: &str) -> Result<JResponse, Error> {
+pub fn get_trains_for_date(db: &Database, date: &str) -> Result<JResponse, Error> {
     let mut output: HashMap<String, JTrain> = HashMap::new();
 
     let trains = timed!("get trains", db.get_trains(date))?;

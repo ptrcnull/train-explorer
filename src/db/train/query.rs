@@ -26,7 +26,7 @@ struct CommonTrainRow {
 }
 
 impl Database {
-    pub fn get_all_dates(&mut self) -> Result<Vec<String>, Error> {
+    pub fn get_all_dates(&self) -> Result<Vec<String>, Error> {
         schema::trains::table
             .select(schema::trains::date)
             .distinct()
@@ -34,7 +34,7 @@ impl Database {
             .with_err_msg("could not get dates")
     }
 
-    pub fn get_trains_on_date(&mut self, date: &str) -> Result<Vec<CommonTrain>, Error> {
+    pub fn get_trains_on_date(&self, date: &str) -> Result<Vec<CommonTrain>, Error> {
         use schema::{routes, trains};
 
         let select = (
@@ -78,7 +78,7 @@ impl Database {
     }
 
     pub fn get_departures_from_stop(
-        &mut self,
+        &self,
         date: String,
         stop: i32,
     ) -> Result<Vec<Departure>, Error> {
@@ -218,7 +218,7 @@ impl Database {
         Ok(trains)
     }
 
-    pub fn get_detailed_train(&mut self, train: Train) -> Result<DetailedTrain, Error> {
+    pub fn get_detailed_train(&self, train: Train) -> Result<DetailedTrain, Error> {
         use schema::{route_stops, routes, stop_events, stop_times, stops};
 
         let (st_arr, st_dep) = alias! {
@@ -260,7 +260,7 @@ impl Database {
         Ok(train)
     }
 
-    pub fn get_train_by_id(&mut self, id: &str) -> Result<Train, Error> {
+    pub fn get_train_by_id(&self, id: &str) -> Result<Train, Error> {
         use schema::trains;
 
         let train = trains::table
@@ -275,7 +275,7 @@ impl Database {
         Ok(train)
     }
 
-    pub fn get_train_by_number(&mut self, date: &str, num: &str) -> Result<Train, Error> {
+    pub fn get_train_by_number(&self, date: &str, num: &str) -> Result<Train, Error> {
         use schema::trains;
 
         let train = trains::table

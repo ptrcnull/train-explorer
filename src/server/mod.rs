@@ -1,8 +1,4 @@
-use std::{
-    collections::HashMap,
-    io::stderr,
-    sync::{Mutex, RwLock},
-};
+use std::{collections::HashMap, io::stderr, sync::RwLock};
 
 use chrono::{Days, Utc};
 use common::paths;
@@ -29,12 +25,12 @@ pub fn run_server(bind: &str) -> Result<(), Error> {
 
 struct Server {
     cache: RwLock<HashMap<String, JResponse>>,
-    database: Mutex<Database>,
+    database: Database,
 }
 
 impl Server {
     fn new() -> Result<Self, Error> {
-        let mut db = Database::connect()?;
+        let db = Database::connect()?;
 
         let mut cache = HashMap::new();
 
@@ -43,13 +39,13 @@ impl Server {
         let tomorrow = today + Days::new(1);
 
         for date in [yesterday, today, tomorrow] {
-            let trains = get_trains_for_date(&mut db, &date.to_string())?;
+            let trains = get_trains_for_date(&db, &date.to_string())?;
             cache.insert(date.to_string(), trains);
         }
 
         let server = Self {
             cache: RwLock::new(cache),
-            database: Mutex::new(db),
+            database: db,
         };
 
         Ok(server)
@@ -120,9 +116,7 @@ impl Server {
             return Response::json(&resp);
         }
 
-        let mut db = self.database.lock().unwrap();
-
-        let response = try_or_error!(get_trains_for_date(&mut db, filename));
+        let response = try_or_error!(get_trains_for_date(&self.database, filename));
 
         Response::json(&response)
     }

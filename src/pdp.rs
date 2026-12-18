@@ -10,7 +10,7 @@ use pkp_pdp_api_client::{OperationsOptions, PDPClient, SchedulesOptions, Station
 const USER_AGENT: &str = "pkpic-spotter-rust/1.0";
 
 pub fn update_pdp_stops(token: String) -> Result<(), Error> {
-    let mut db = Database::connect()?;
+    let db = Database::connect()?;
     let mut existing = db.get_stops()?;
 
     let client = PDPClient::new(token, USER_AGENT.to_owned());

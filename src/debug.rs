@@ -45,7 +45,7 @@ impl DebugCommand {
     pub fn run(self) -> Result<(), Error> {
         match self {
             DebugCommand::GetDates => {
-                let mut db = Database::connect()?;
+                let db = Database::connect()?;
                 let mut dates = db.get_all_dates()?;
                 dates.sort();
                 let dates = dates.join("\n");
@@ -53,8 +53,8 @@ impl DebugCommand {
                 Ok(())
             }
             DebugCommand::GetTrainsJson { date, output } => {
-                let mut db = Database::connect()?;
-                let trains = crate::compat::get_trains_for_date(&mut db, &date)?;
+                let db = Database::connect()?;
+                let trains = crate::compat::get_trains_for_date(&db, &date)?;
 
                 to_json(&trains, output)?;
 

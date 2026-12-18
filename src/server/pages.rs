@@ -1,4 +1,4 @@
-use std::{collections::HashMap, sync::Mutex};
+use std::collections::HashMap;
 
 use chrono::Utc;
 use common::{fragments, paths};
@@ -78,7 +78,7 @@ pub fn not_found_page() -> Response {
     Response::html(text)
 }
 
-pub fn search(db: &Mutex<Database>, name: Option<String>) -> Response {
+pub fn search(db: &Database, name: Option<String>) -> Response {
     let Some(name) = name else {
         return Response::redirect_308("/");
     };
@@ -97,7 +97,7 @@ pub fn search(db: &Mutex<Database>, name: Option<String>) -> Response {
     Response::html(text)
 }
 
-pub fn departures(db: &Mutex<Database>, station: String) -> Response {
+pub fn departures(db: &Database, station: String) -> Response {
     if station.is_empty() {
         return Response::html(page("Search – trains", fragments::search::page("", &[])));
     }
@@ -126,7 +126,7 @@ fn get_today() -> String {
     now.date_naive().to_string()
 }
 
-pub fn train(db: &Mutex<Database>, date: Option<String>, num: String) -> Response {
+pub fn train(db: &Database, date: Option<String>, num: String) -> Response {
     if num.is_empty() {
         let text = page("trains", fragments::train::page_search());
         return Response::html(text);

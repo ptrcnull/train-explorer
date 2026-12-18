@@ -10,7 +10,7 @@ mod query;
 use models::Train;
 
 impl Database {
-    pub fn get_trains(&mut self, date: &str) -> Result<Vec<Train>, Error> {
+    pub fn get_trains(&self, date: &str) -> Result<Vec<Train>, Error> {
         schema::trains::table
             .filter(schema::trains::date.eq(date))
             .load::<Train>(&mut self.conn()?)

@@ -8,7 +8,7 @@ use crate::{
     macros::timed,
 };
 
-pub fn from_json(path: PathBuf, mut db: Database) -> Result<(), Error> {
+pub fn from_json(path: PathBuf, db: Database) -> Result<(), Error> {
     let mut file = std::fs::File::open(&path).with_err_msg("could not open file")?;
     let res: JResponse =
         serde_json::from_reader(&mut file).with_err_msg("could not deserialize data")?;
@@ -29,7 +29,7 @@ pub fn from_json(path: PathBuf, mut db: Database) -> Result<(), Error> {
     Ok(())
 }
 
-pub fn from_csv_xz(path: PathBuf, db: &mut Database) -> Result<(), Error> {
+pub fn from_csv_xz(path: PathBuf, db: &Database) -> Result<(), Error> {
     let timetables = timed!("parse csv", kpd::parse_csv(path)?);
 
     db.insert_kpd(&timetables)?;
@@ -37,7 +37,7 @@ pub fn from_csv_xz(path: PathBuf, db: &mut Database) -> Result<(), Error> {
     Ok(())
 }
 
-pub fn from_csv_dir(path: PathBuf, mut db: Database) -> Result<(), Error> {
+pub fn from_csv_dir(path: PathBuf, db: Database) -> Result<(), Error> {
     let entries = std::fs::read_dir(&path).with_err_msg("could not read entries")?;
 
     let all_dates = db.get_kpd_dates()?;
@@ -60,7 +60,7 @@ pub fn from_csv_dir(path: PathBuf, mut db: Database) -> Result<(), Error> {
     for date in dates {
         let xz_path = path.join(&date).join("KPD_Rozklad.csv.xz");
         eprintln!("importing {date}:");
-        from_csv_xz(xz_path, &mut db)?;
+        from_csv_xz(xz_path, &db)?;
         db.save_kpd_date(&date)?;
     }
 

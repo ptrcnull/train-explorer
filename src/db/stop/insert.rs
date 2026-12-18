@@ -8,7 +8,7 @@ use crate::{
 use super::models::Stop;
 
 impl Database {
-    pub fn save_stops(&mut self, stops: Vec<Stop>) -> Result<(), Error> {
+    pub fn save_stops(&self, stops: Vec<Stop>) -> Result<(), Error> {
         use diesel::upsert::excluded;
         use schema::stops::*;
 

@@ -95,14 +95,14 @@ fn main() -> Result<(), Error> {
             Ok(())
         }
         Command::Import { target, date: _ } => {
-            let mut db = Database::connect()?;
+            let db = Database::connect()?;
 
             let Some(ext) = target.extension() else {
                 return import::from_csv_dir(target, db);
             };
 
             if ext == "xz" {
-                import::from_csv_xz(target, &mut db)
+                import::from_csv_xz(target, &db)
             } else if ext == "json" {
                 import::from_json(target, db)
             } else {
@@ -110,7 +110,7 @@ fn main() -> Result<(), Error> {
             }
         }
         Command::UpdatePlkStops => {
-            let mut db = Database::connect()?;
+            let db = Database::connect()?;
 
             let stops = plk::get_map_points()?;
 
@@ -125,7 +125,7 @@ fn main() -> Result<(), Error> {
 }
 
 pub fn update_plk_stops() -> Result<(), Error> {
-    let mut db = Database::connect()?;
+    let db = Database::connect()?;
     let mut existing = db.get_stops()?;
 
     let new_points = plk::get_map_points()?;

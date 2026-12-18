@@ -100,7 +100,7 @@ impl Database {
         self.pool.get().with_err_msg("get DB connection from pool")
     }
 
-    pub fn insert_stops(&mut self, stops: &HashMap<i32, kpd::Stop>) -> Result<(), Error> {
+    pub fn insert_stops(&self, stops: &HashMap<i32, kpd::Stop>) -> Result<(), Error> {
         let existing = schema::stops::table
             .load::<Stop>(&mut self.conn()?)
             .with_err_msg("could not get stops from db")?
@@ -193,7 +193,7 @@ impl Database {
     }
 
     pub fn insert_stop_events(
-        &mut self,
+        &self,
         stop_events: HashSet<NewStopEvent>,
     ) -> Result<HashMap<NewStopEvent, i32>, Error> {
         let existing = schema::stop_events::table
@@ -224,7 +224,7 @@ impl Database {
     }
 
     pub fn insert_routes(
-        &mut self,
+        &self,
         routes: &HashMap<i32, kpd::Route>,
     ) -> Result<HashMap<i32, i32>, Error> {
         let existing = schema::routes::table
@@ -369,11 +369,7 @@ impl Database {
         Ok(result)
     }
 
-    pub fn insert_trains(
-        &mut self,
-        tts: &Timetables,
-        routes: &HashMap<i32, i32>,
-    ) -> Result<(), Error> {
+    pub fn insert_trains(&self, tts: &Timetables, routes: &HashMap<i32, i32>) -> Result<(), Error> {
         let existing_trains = schema::trains::table
             .load::<Train>(&mut self.conn()?)
             .with_err_msg("could not get trains")?
@@ -549,7 +545,7 @@ impl Database {
         Ok(())
     }
 
-    pub fn insert_kpd(&mut self, tts: &Timetables) -> Result<(), Error> {
+    pub fn insert_kpd(&self, tts: &Timetables) -> Result<(), Error> {
         self.insert_stops(&tts.stops)?;
         let routes = self.insert_routes(&tts.routes)?;
         self.insert_trains(tts, &routes)?;
@@ -557,7 +553,7 @@ impl Database {
         Ok(())
     }
 
-    pub fn insert_plk_stops(&mut self, stops: HashMap<u32, MapObject>) -> Result<(), Error> {
+    pub fn insert_plk_stops(&self, stops: HashMap<u32, MapObject>) -> Result<(), Error> {
         let mut existing = schema::stops::table
             .load::<Stop>(&mut self.conn()?)
             .with_err_msg("could not get stops")?

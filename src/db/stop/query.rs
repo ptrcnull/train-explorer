@@ -10,7 +10,7 @@ use crate::{
 use super::models::Stop;
 
 impl Database {
-    pub fn get_stops(&mut self) -> Result<HashMap<i32, Stop>, Error> {
+    pub fn get_stops(&self) -> Result<HashMap<i32, Stop>, Error> {
         let existing = schema::stops::table
             .load::<Stop>(&mut self.conn()?)
             .with_err_msg("could not get stops")?
@@ -20,7 +20,7 @@ impl Database {
         Ok(existing)
     }
 
-    pub fn get_all_stops(&mut self) -> Result<Vec<Stop>, Error> {
+    pub fn get_all_stops(&self) -> Result<Vec<Stop>, Error> {
         let res = schema::stops::table
             .load::<Stop>(&mut self.conn()?)
             .with_err_msg("could not get stops")?;
@@ -28,7 +28,7 @@ impl Database {
         Ok(res)
     }
 
-    pub fn get_stops_by_name(&mut self, name: &str) -> Result<Vec<Stop>, Error> {
+    pub fn get_stops_by_name(&self, name: &str) -> Result<Vec<Stop>, Error> {
         use schema::stops;
 
         let pat = format!("%{name}%");
