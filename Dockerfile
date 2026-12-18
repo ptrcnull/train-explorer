@@ -35,9 +35,6 @@ RUN --mount=type=cache,target=/src/target/ \
 
 COPY . .
 
-ARG COMMIT=unknown
-ENV BUILD_COMMIT=${COMMIT}
-
 RUN --mount=type=cache,target=/src/target/ \
     --mount=type=cache,target=/root/.cargo \
     cd client && cargo build --release --target wasm32-unknown-unknown
