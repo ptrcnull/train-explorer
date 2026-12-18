@@ -29,6 +29,7 @@ features = [
     "Url",
     "UrlSearchParams",
     "FormData",
+    "CookieStore",
 
     # querySelectorAll
     "NodeList",

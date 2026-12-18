@@ -1,5 +1,9 @@
+use std::collections::HashMap;
+
+use common::settings::Settings;
+use serde::Deserialize;
 use wasm_bindgen::prelude::*;
-use web_sys::js_sys::Date;
+use web_sys::{js_sys::Date, window};
 
 mod api;
 mod app;
@@ -8,7 +12,10 @@ mod error;
 mod hydrate;
 mod views;
 
-use crate::hydrate::hydrate_app;
+use crate::{
+    error::{Error, WithError as _},
+    hydrate::hydrate_app,
+};
 
 #[wasm_bindgen(start)]
 fn run() -> Result<(), JsValue> {
@@ -36,4 +43,33 @@ pub fn set_title(text: &str) {
 
 pub fn get_current_date() -> String {
     String::from(Date::new_0().to_json())
+}
+
+#[derive(Deserialize)]
+struct Cookie {
+    name: String,
+    value: String,
+}
+
+pub async fn get_settings() -> Result<Settings, Error> {
+    let Some(window) = window() else {
+        return Ok(Settings::default());
+    };
+
+    let store = window.cookie_store();
+    let values = store
+        .get_all()
+        .await
+        .map_err(Error::from)
+        .with_err_msg("could not get all cookies")?;
+
+    let cookies: Vec<Cookie> =
+        serde_wasm_bindgen::from_value(values).with_err_msg("could not parse")?;
+
+    let cookies = cookies
+        .iter()
+        .map(|cookie| (cookie.name.as_str(), cookie.value.as_str()))
+        .collect::<HashMap<&str, &str>>();
+
+    return Ok(Settings::from_cookies(cookies));
 }

@@ -3,8 +3,8 @@ use common::{fragments, types::train::DetailedTrain};
 use web_sys::Element;
 
 use crate::app::AppData;
-use crate::get_current_date;
 use crate::{api::ApiClient, error::Error, set_title, views::View};
+use crate::{get_current_date, get_settings};
 
 pub struct TrainView {
     el: Element,
@@ -90,8 +90,10 @@ impl View for TrainView {
     }
 
     async fn render(&mut self) -> Result<(), Error> {
+        let settings = get_settings().await?;
+
         if let Some(train) = &self.train {
-            let text = fragments::train::page(train);
+            let text = fragments::train::page(train, &settings);
             self.el.set_inner_html(&text.into_string());
             return Ok(());
         }
@@ -116,7 +118,7 @@ impl View for TrainView {
 
         set_title(&format!("{} – trains.ptrc.gay", train.comm));
 
-        let text = fragments::train::page(&train);
+        let text = fragments::train::page(&train, &settings);
 
         self.train.replace(train);
 

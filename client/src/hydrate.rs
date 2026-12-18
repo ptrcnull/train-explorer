@@ -86,6 +86,10 @@ fn hydrate_link(elem: HtmlAnchorElement) -> Result<(), Error> {
 }
 
 fn form_callback(ev: Event) -> Result<(), JsValue> {
+    if ev.default_prevented() {
+        return Ok(());
+    }
+
     ev.prevent_default();
 
     let target: HtmlFormElement = get_target(&ev)?;
@@ -94,9 +98,26 @@ fn form_callback(ev: Event) -> Result<(), JsValue> {
         return Ok(());
     };
 
+    let method = target
+        .get_attribute("method")
+        .unwrap_or_else(|| "GET".to_owned());
+
     let data = FormData::new_with_form(&target)?;
     let params = UrlSearchParams::new_with_str_sequence_sequence(data.upcast())?;
     let params = params.to_string();
+
+    if method == "POST" {
+        spawn_local(async move {
+            let app = APP_INSTANCE.with(|app| app.clone());
+            let mut app = app.borrow_mut();
+            console::log!("updating app with: {params}");
+            if let Err(err) = app.update_data_with_query(&format!("{params}")).await {
+                console::error!("could not update app: {err}");
+            };
+        });
+
+        return Ok(());
+    }
 
     let href = format!("{action}?{params}");
     navigate(href);

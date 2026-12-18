@@ -7,12 +7,14 @@ pub mod departures;
 pub mod front_page;
 pub mod not_found;
 pub mod search;
+pub mod settings;
 pub mod train;
 
 use departures::DeparturesView;
 use front_page::FrontPageView;
 use not_found::NotFoundView;
 use search::SearchView;
+use settings::SettingsView;
 use train::TrainView;
 
 #[async_trait(?Send)]
@@ -33,6 +35,7 @@ pub fn new_view(el: Element, data: &AppData) -> Box<dyn View> {
         "departures" => Box::new(DeparturesView::new(el, data)),
         "search" => Box::new(SearchView::new(el, data)),
         "train" => Box::new(TrainView::new(el, data)),
+        "settings" => Box::new(SettingsView::new(el)),
         _ => Box::new(NotFoundView::new(el)),
     }
 }

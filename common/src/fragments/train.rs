@@ -1,16 +1,16 @@
 use jiff::{ToSpan, civil::Date};
 use maud::{Markup, html};
 
-use crate::{paths, types::train::DetailedTrain};
+use crate::{paths, settings::Settings, types::train::DetailedTrain};
 
-pub fn page(train: &DetailedTrain) -> Markup {
+pub fn page(train: &DetailedTrain, settings: &Settings) -> Markup {
     html! {
         nav {
             (super::navbar::sidebar_button())
             (header(train))
         }
         article {
-            (train_details(train))
+            (train_details(train, settings))
         }
     }
 }
@@ -59,7 +59,7 @@ pub fn header(train: &DetailedTrain) -> Markup {
     }
 }
 
-pub fn train_details(train: &DetailedTrain) -> Markup {
+pub fn train_details(train: &DetailedTrain, settings: &Settings) -> Markup {
     let date: Date = train.date.parse().unwrap();
     let prev_date = date - 1.day();
     let next_date = date + 1.day();
@@ -79,10 +79,18 @@ pub fn train_details(train: &DetailedTrain) -> Markup {
             stop-row .passenger[stop.passenger] {
                 stop-times .scheduled {
                     time-arrival {
-                        (&stop.arrival.time)
+                        @if settings.show_seconds {
+                            (&stop.arrival.time)
+                        } @else {
+                            (&stop.arrival.time[0..5])
+                        }
                     }
                     time-departure {
-                        (&stop.departure.time)
+                        @if settings.show_seconds {
+                            (&stop.departure.time)
+                        } @else {
+                            (&stop.departure.time[0..5])
+                        }
                     }
                 }
                 stop-times .actual {

@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use chrono::Utc;
-use common::{fragments, paths};
+use common::{fragments, paths, settings::Settings};
 use maud::{DOCTYPE, Markup, PreEscaped, html};
 use rouille::Response;
 use rouille_util::try_or_error;
@@ -54,7 +54,7 @@ fn sidebar() -> Markup {
             sidebar-items {
                 a href=(paths::departures_empty::link()) { "Departures" }
                 a href=(paths::train::link("")) { "Train by number" }
-                a id="sidebarSettings" { "Settings" }
+                a href=(paths::settings::link()) { "Settings" }
             }
         }
     }
@@ -126,7 +126,7 @@ fn get_today() -> String {
     now.date_naive().to_string()
 }
 
-pub fn train(db: &Database, date: Option<String>, num: String) -> Response {
+pub fn train(settings: &Settings, db: &Database, date: Option<String>, num: String) -> Response {
     if num.is_empty() {
         let text = page("trains", fragments::train::page_search());
         return Response::html(text);
@@ -150,9 +150,17 @@ pub fn train(db: &Database, date: Option<String>, num: String) -> Response {
 
     let text = page_with_data(
         &format!("{} – trains", train.comm),
-        fragments::train::page(&train),
+        fragments::train::page(&train, settings),
         &data,
     );
 
+    Response::html(text)
+}
+
+pub fn settings(settings: &Settings) -> Response {
+    let text = page(
+        "Settings – trains.ptrc.gay",
+        fragments::settings::page(settings),
+    );
     Response::html(text)
 }

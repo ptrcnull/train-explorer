@@ -78,6 +78,15 @@ impl App {
     pub async fn refresh(&mut self) -> Result<(), Error> {
         self.view.refresh().await?;
         hydrate_app(&self.el)?;
+
+        Ok(())
+    }
+
+    pub async fn update_data_with_query(&mut self, query: &str) -> Result<(), Error> {
+        self.data.update_query(query)?;
+        self.view.update(&self.data).await?;
+        hydrate_app(&self.el)?;
+
         Ok(())
     }
 
