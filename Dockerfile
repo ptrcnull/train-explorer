@@ -17,7 +17,7 @@ RUN cargo install wasm-bindgen-cli --version $(cat /tmp/wasm-bindgen-ver)
 
 FROM alpine:edge AS builder
 
-RUN apk add --no-cache cargo openssl-dev sqlite-dev wasm-pack rust-wasm cmd:wasm-ld
+RUN apk add --no-cache cargo openssl-dev sqlite-dev wasm-pack rust-wasm cmd:wasm-ld lld
 COPY --from=wasm-bindgen /root/.cargo/bin/wasm-bindgen /usr/bin/wasm-bindgen
 WORKDIR /src
 
@@ -43,6 +43,7 @@ RUN --mount=type=cache,target=/src/target/ \
     cd client && wasm-pack build --target web
 RUN --mount=type=cache,target=/src/target/ \
     --mount=type=cache,target=/root/.cargo \
+    RUSTFLAGS="-Clink-arg=-fuse-ld=lld" \
     cargo build --release
 RUN --mount=type=cache,target=/src/target/ \
     cp /src/target/release/pkpic-spotter-rust /
