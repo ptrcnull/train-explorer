@@ -74,7 +74,7 @@ pub fn page(server_commit: &str, client_commit: Option<&str>) -> Markup {
 pub fn header() -> Markup {
     html! {
         nav-main {
-            "trains.ptrc.gay"
+            (APP_NAME)
         }
     }
 }
