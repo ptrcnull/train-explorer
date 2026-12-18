@@ -1,28 +1,23 @@
 use std::path::PathBuf;
 
-fn get_git_dir() -> Option<PathBuf> {
+fn main() {
     let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
 
-    let dir = manifest_dir.join(".git");
-    if dir.exists() {
-        return Some(dir);
+    let git_path = match std::env::var("CARGO_PKG_NAME") {
+        Ok(name) if name == "client" => "../.git",
+        _ => ".git",
     };
+    let git_dir = manifest_dir.join(git_path);
 
-    let dir = manifest_dir.join("../.git");
-    if dir.exists() {
-        return Some(dir);
-    };
+    println!("cargo::rerun-if-changed={git_path}");
+    println!("cargo::rerun-if-env-changed=BUILD_COMMIT");
 
-    None
-}
-
-fn main() {
     if let Ok(value) = std::env::var("BUILD_COMMIT") {
         println!("cargo::rustc-env=BUILD_COMMIT={value}");
         return;
     }
 
-    let Some(git_dir) = get_git_dir() else {
+    if !git_dir.exists() {
         eprintln!("[build.rs] building outside of Git");
         println!("cargo::rustc-env=BUILD_COMMIT=unknown");
         return;
