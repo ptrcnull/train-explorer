@@ -3,7 +3,6 @@ KPD_Rozklad.zip
 perf.data*
 flamegraph.svg
 .env
-data.db
-data.db.bak
+data.db*
 
 *.sql
