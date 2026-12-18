@@ -59,7 +59,7 @@ impl AppData {
         let script = match element.query_selector("script") {
             Ok(Some(script)) => script,
             Ok(None) => {
-                console::log("server data not found");
+                console::log!("server data not found");
                 return;
             }
             Err(err) => {
@@ -88,6 +88,8 @@ impl AppData {
                 return;
             }
         };
+
+        console::log!("server data: {data:?}");
 
         self.params.extend(data);
     }

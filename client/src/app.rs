@@ -68,7 +68,7 @@ impl App {
     fn set_url(&mut self, path: &str) -> Result<(), JsValue> {
         self.data = AppData::parse(path)?;
 
-        console::log(&format!("navigate! \"{}\" => {:?}", path, self.data));
+        console::log!("navigate! '{path}' => {:?}", self.data);
 
         Ok(())
     }

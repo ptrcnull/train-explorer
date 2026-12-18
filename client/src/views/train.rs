@@ -78,7 +78,7 @@ impl TrainView {
 #[async_trait(?Send)]
 impl View for TrainView {
     async fn update(&mut self, data: &AppData) -> Result<(), Error> {
-        crate::console::log(&format!("update with data: {data:?}"));
+        crate::console::log!("update with data: {data:?}");
 
         self.update_params(data);
 
