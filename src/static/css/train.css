@@ -1,26 +1,5 @@
-nav:has(train-name) {
-    display: flex;
-    flex-direction: row;
-
-    & side-buttons {
-        flex: 1;
-
-        display: flex;
-        flex-direction: row;
-
-        &:first-child {
-            justify-content: start;
-        }
-        &:last-child {
-            justify-content: end;
-        }
-    }
-
-    & train-name {
-        flex: 4;
-
-        text-align: center;
-    }
+nav train-category {
+    font-weight: bold;
 }
 
 controls-row {

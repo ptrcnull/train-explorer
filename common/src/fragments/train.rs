@@ -39,17 +39,57 @@ pub fn page_error(name: &str, error: &str) -> Markup {
     }
 }
 
+fn number_is_comm(number: &str, comm: &str) -> bool {
+    if number.contains(comm) {
+        return true;
+    }
+
+    let trimmed = number.split('/').next().unwrap();
+    let num: i32 = trimmed.parse().unwrap_or_default();
+    let num_other = if num % 2 == 0 { num + 1 } else { num - 1 };
+
+    comm == num_other.to_string()
+}
+
 pub fn header(train: &DetailedTrain) -> Markup {
+    let show_number = !number_is_comm(&train.number, &train.comm);
+
+    let (name, line) = match train.name.as_deref() {
+        Some(name) if let Some(pos) = name.find('(') => {
+            let (sname, line) = name.split_at(pos);
+
+            if let Some(line) = line.trim().strip_prefix('(')
+                && let Some(line) = line.strip_suffix(')')
+            {
+                (Some(sname), Some(line))
+            } else {
+                (Some(name), None)
+            }
+        }
+        Some(name) => (Some(name), None),
+        None => (None, None),
+    };
+
     html! {
         nav-side {}
         nav-main {
-            (&train.category) " " (&train.comm)
+            train-category {
+                (&train.category)
+            }
+            " " (&train.comm)
 
-            @if let Some(name) = &train.name {
-                " " (name)
+            @if let Some(line) = line {
+                " [" (line) "]"
             }
 
-             " (" (&train.number) ")"
+            @if show_number {
+                " (" (&train.number) ")"
+            }
+
+            @if let Some(name) = name {
+                br;
+                train-name { (name) }
+            }
         }
         nav-side {
             a href="" data-action="refresh" {
