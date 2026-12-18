@@ -17,8 +17,6 @@ RUN cargo install wasm-bindgen-cli --version $(cat /tmp/wasm-bindgen-ver)
 
 FROM alpine:edge AS builder
 
-ARG COMMIT=unknown
-
 RUN apk add --no-cache cargo openssl-dev sqlite-dev wasm-pack rust-wasm cmd:wasm-ld
 COPY --from=wasm-bindgen /root/.cargo/bin/wasm-bindgen /usr/bin/wasm-bindgen
 WORKDIR /src
@@ -37,6 +35,7 @@ RUN --mount=type=cache,target=/src/target/ \
 
 COPY . .
 
+ARG COMMIT=unknown
 ENV BUILD_COMMIT=${COMMIT}
 
 RUN --mount=type=cache,target=/src/target/ \
