@@ -19,4 +19,10 @@ impl AppWrapper {
         let mut app = app.borrow_mut();
         app.navigate(path, from_pop_state).await
     }
+
+    pub fn get_data(&self) -> Result<JsValue, serde_wasm_bindgen::Error> {
+        let app = APP_INSTANCE.with(|app| app.clone());
+        let app = app.borrow();
+        serde_wasm_bindgen::to_value(&app.data)
+    }
 }

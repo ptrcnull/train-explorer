@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 
+use serde::Serialize;
 use wasm_bindgen::{JsValue, prelude::Upcast};
 use web_sys::{Element, Url, UrlSearchParams, js_sys::JSON};
 
@@ -8,7 +9,7 @@ use crate::{
     error::{Error, WithError as _},
 };
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Serialize)]
 pub struct AppData {
     pub view_name: String,
     pub args: Vec<String>,
