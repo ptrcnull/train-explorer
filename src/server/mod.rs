@@ -82,6 +82,7 @@ impl Server {
             (GET) ["/css/icons.css"] => style!("../static/css/icons.css"),
             (GET) ["/css/navbar.css"] => style!("../static/css/navbar.css"),
             // (GET) ["/css/options.css"] => style!("../static/css/options.css"),
+            (GET) ["/css/search.css"] => style!("../static/css/search.css"),
             (GET) ["/css/select.css"] => style!("../static/css/select.css"),
             (GET) ["/css/settings.css"] => style!("../static/css/settings.css"),
             (GET) ["/css/sidebar.css"] => style!("../static/css/sidebar.css"),

@@ -1,0 +1,27 @@
+search-results {
+    display: flex;
+    flex-direction: column;
+
+    & a {
+        display: flex;
+        flex-direction: row;
+        border-bottom: 1px solid var(--separator);
+        padding: 0.2rem 0.5rem;
+
+        font-size: var(--font-size-search);
+
+        align-items: center;
+
+        color: var(--main-fg);
+        text-decoration: none;
+
+        &:hover {
+            /*cursor: pointer;*/
+            background-color: rgba(0, 0, 0, 0.1);
+        }
+
+        @media screen and (max-width: 600px) {
+            padding: 0.5rem;
+        }
+    }
+}

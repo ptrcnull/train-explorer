@@ -2,6 +2,21 @@ use maud::{Markup, html};
 
 use crate::{APP_NAME, paths, types::stop::Stop};
 
+const COMMON_STOPS: &[&str] = &[
+    // warszawocentryzm <3
+    "Warszawa Centralna",
+    "Kraków Główny",
+    "Wrocław Główny",
+    "Poznań Główny",
+    "Warszawa Zachodnia",
+    "Gdańsk Wrzeszcz",
+    "Gdynia Główna",
+    "Łódź Widzew",
+    "Katowice",
+    "Szczecin Główny",
+    "Rzeszów Główny",
+];
+
 pub fn page(search: &str, stops: &[Stop]) -> Markup {
     html! {
         nav {
@@ -10,9 +25,20 @@ pub fn page(search: &str, stops: &[Stop]) -> Markup {
         }
         article {
             @if search.is_empty() {
-                "Enter stop name above to search..."
+                header {
+                    h3 { "Common stops:" }
+                }
+                search-results {
+                    @for common in COMMON_STOPS {
+                        a href=(paths::departures::link(common)) {
+                            (common)
+                        }
+                    }
+                }
             } @else if stops.is_empty() {
-                "No stops found"
+                section {
+                    "No stops found"
+                }
             } @else {
                 (results(stops))
             }
@@ -42,8 +68,8 @@ pub fn header_train(search: &str) -> Markup {
 
 pub fn results(stops: &[Stop]) -> Markup {
     html! {
-        @for stop in stops {
-            search-row {
+        search-results {
+            @for stop in stops {
                 a href=(paths::departures::link(&stop.name)) {
                     (stop.name)
                 }
