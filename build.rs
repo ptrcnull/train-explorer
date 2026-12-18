@@ -17,6 +17,11 @@ fn get_git_dir() -> Option<PathBuf> {
 }
 
 fn main() {
+    if let Ok(value) = std::env::var("BUILD_COMMIT") {
+        println!("cargo::rustc-env=BUILD_COMMIT={value}");
+        return;
+    }
+
     let Some(git_dir) = get_git_dir() else {
         eprintln!("[build.rs] building outside of Git");
         println!("cargo::rustc-env=BUILD_COMMIT=unknown");

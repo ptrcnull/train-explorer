@@ -1,3 +1,5 @@
+ARG BUILD_COMMIT=unknown
+
 FROM alpine:edge AS figure-out-wasm-bindgen-version
 
 RUN echo "http://cdn.alpinelinux.org/edge/testing" >> /etc/apk/repositories
@@ -29,6 +31,7 @@ RUN cargo fetch
 
 COPY . .
 
+ENV BUILD_COMMIT=${BUILD_COMMIT}
 RUN cd client && cargo build --release --target wasm32-unknown-unknown
 RUN cd client && wasm-pack build --target web
 RUN cargo build --release
