@@ -54,7 +54,7 @@ stop-row {
 }
 
 stop-times {
-    width: 5rem;
+    padding-right: 0.4em;
 
     display: flex;
     flex-direction: column;
