@@ -55,12 +55,13 @@ pub fn navigate(href: String) {
 
 impl App {
     pub fn new(el: Element, init: String) -> Result<Self, Error> {
-        let data = AppData::parse(&init)?;
+        let mut data = AppData::parse(&init)?;
+        data.load_server_data(&el);
 
         let mut app = App {
             view: new_view(el.clone(), &data),
             el,
-            data: AppData::default(),
+            data,
         };
 
         app.set_url(&init)?;

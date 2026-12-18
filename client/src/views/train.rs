@@ -4,7 +4,7 @@ use web_sys::Element;
 
 use crate::app::AppData;
 use crate::get_current_date;
-use crate::{api::ApiClient, error::Error, get_data, set_title, views::View};
+use crate::{api::ApiClient, error::Error, set_title, views::View};
 
 pub struct TrainView {
     el: Element,
@@ -27,11 +27,8 @@ impl TrainView {
     }
 
     fn update_params(&mut self, data: &AppData) {
-        let (id, date) = if let Ok(Some(mut data)) = get_data(&self.el)
-            && let Some(id) = data.remove("train-id")
-            && false
-        {
-            (id, None)
+        let (id, date) = if let Some(id) = data.params.get("train-id") {
+            (id.clone(), None)
         } else {
             let mut args = data.args.iter().cloned();
             let first = args.next().unwrap_or_default();

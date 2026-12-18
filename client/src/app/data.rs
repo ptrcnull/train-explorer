@@ -1,9 +1,12 @@
 use std::collections::HashMap;
 
 use wasm_bindgen::{JsValue, prelude::Upcast};
-use web_sys::{Url, UrlSearchParams};
+use web_sys::{Element, Url, UrlSearchParams, js_sys::JSON};
 
-use crate::error::{Error, WithError as _};
+use crate::{
+    console,
+    error::{Error, WithError as _},
+};
 
 #[derive(Debug, Default)]
 pub struct AppData {
@@ -50,5 +53,42 @@ impl AppData {
             serde_wasm_bindgen::from_value(params_value).with_err_msg("could not parse params")?;
 
         Ok(())
+    }
+
+    pub fn load_server_data(&mut self, element: &Element) {
+        let script = match element.query_selector("script") {
+            Ok(Some(script)) => script,
+            Ok(None) => {
+                console::log("server data not found");
+                return;
+            }
+            Err(err) => {
+                console::error!("could not get server data: {err:?}");
+                return;
+            }
+        };
+
+        let Some(content) = script.text_content() else {
+            console::warn("server data has no content");
+            return;
+        };
+
+        let parsed = match JSON::parse(&content) {
+            Ok(v) => v,
+            Err(err) => {
+                console::error!("could not parse server data from JSON: {err:?}");
+                return;
+            }
+        };
+
+        let data = match serde_wasm_bindgen::from_value::<HashMap<String, String>>(parsed) {
+            Ok(v) => v,
+            Err(err) => {
+                console::error!("could not parse server data into HashMap: {err}");
+                return;
+            }
+        };
+
+        self.params.extend(data);
     }
 }
