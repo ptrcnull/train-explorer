@@ -1,4 +1,9 @@
-use std::{collections::HashMap, io::stderr, sync::RwLock};
+use std::{
+    collections::HashMap,
+    hash::{DefaultHasher, Hash, Hasher},
+    io::stderr,
+    sync::RwLock,
+};
 
 use chrono::{Days, Utc};
 use common::paths;
@@ -26,6 +31,12 @@ pub fn run_server(bind: &str) -> Result<(), Error> {
 struct Server {
     cache: RwLock<HashMap<String, JResponse>>,
     database: Database,
+}
+
+fn calculate_etag(data: &[u8]) -> String {
+    let mut hasher = DefaultHasher::new();
+    data.hash(&mut hasher);
+    format!("{:x}", hasher.finish())
 }
 
 impl Server {
@@ -74,7 +85,12 @@ impl Server {
             (GET) ["/js/select.js"] => script!("../static/js/select.js"),
 
             (GET) ["/js/client/client.js"] => script!("../../client/pkg/client.js"),
-            (GET) ["/js/client/client_bg.wasm"] => Response::from_data("application/wasm", load_file!("../../client/pkg/client_bg.wasm")),
+            (GET) ["/js/client/client_bg.wasm"] => {
+                let file = load_file!("../../client/pkg/client_bg.wasm");
+                let etag = calculate_etag(&file);
+
+                Response::from_data("application/wasm", file).with_etag(request, etag)
+            },
 
             (GET) ["/js/components/searchBox.js"] => script!("../static/js/components/searchBox.js"),
 
