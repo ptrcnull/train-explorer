@@ -1,6 +1,6 @@
 use maud::{Markup, html};
 
-use crate::{paths, types::stop::Stop};
+use crate::{APP_NAME, paths, types::stop::Stop};
 
 pub fn page(search: &str, stops: &[Stop]) -> Markup {
     html! {
@@ -49,5 +49,13 @@ pub fn results(stops: &[Stop]) -> Markup {
                 }
             }
         }
+    }
+}
+
+pub fn title(search: &str) -> String {
+    if search.is_empty() {
+        format!("Search – {APP_NAME}")
+    } else {
+        format!("Search: {search} – {APP_NAME}")
     }
 }

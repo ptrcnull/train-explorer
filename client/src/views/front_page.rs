@@ -46,7 +46,7 @@ impl View for FrontPageView {
     }
 
     async fn render(&mut self) -> Result<(), Error> {
-        set_title("trains");
+        set_title(&fragments::front_page::title());
         let text = fragments::front_page::page(&self.server_version, Some(env!("BUILD_COMMIT")));
         self.el.set_inner_html(&text.into_string());
 

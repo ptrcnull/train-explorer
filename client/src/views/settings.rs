@@ -5,7 +5,7 @@ use web_sys::{Element, window};
 use crate::{
     app::AppData,
     error::{Error, WithError as _},
-    get_settings,
+    get_settings, set_title,
     views::View,
 };
 
@@ -40,6 +40,7 @@ impl View for SettingsView {
         let settings = get_settings().await?;
 
         let text = fragments::settings::page(&settings);
+        set_title(&fragments::settings::title());
         self.el.set_inner_html(&text.into_string());
 
         Ok(())

@@ -116,7 +116,7 @@ impl View for TrainView {
             }
         };
 
-        set_title(&format!("{} – trains.ptrc.gay", train.comm));
+        set_title(&fragments::train::title(&train));
 
         let text = fragments::train::page(&train, &settings);
 

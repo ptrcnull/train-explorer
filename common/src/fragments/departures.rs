@@ -1,6 +1,6 @@
 use maud::{Markup, html};
 
-use crate::{paths, types::departure::Departure};
+use crate::{APP_NAME, paths, types::departure::Departure};
 
 pub fn page(stop_name: &str, deps: &[Departure]) -> Markup {
     html! {
@@ -49,4 +49,8 @@ pub fn departures(deps: &[Departure]) -> Markup {
             }
         }
     }
+}
+
+pub fn title(stop: &str) -> String {
+    format!("Departures from {stop} – {APP_NAME}")
 }

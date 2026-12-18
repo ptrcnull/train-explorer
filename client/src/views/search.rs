@@ -52,7 +52,7 @@ impl View for SearchView {
             return Ok(());
         };
 
-        set_title(&format!("Search: {stop} – trains.ptrc.gay"));
+        set_title(&fragments::search::title(stop));
 
         self.el.class_list().add_1("disabled")?;
 

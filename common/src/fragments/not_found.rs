@@ -1,5 +1,7 @@
 use maud::{Markup, html};
 
+use crate::APP_NAME;
+
 pub fn page(path: &str) -> Markup {
     html! {
         nav {}
@@ -9,4 +11,8 @@ pub fn page(path: &str) -> Markup {
             }
         }
     }
+}
+
+pub fn title() -> String {
+    format!("Not found – {APP_NAME}")
 }

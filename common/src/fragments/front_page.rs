@@ -1,5 +1,7 @@
 use maud::{Markup, html};
 
+use crate::APP_NAME;
+
 fn commit_link(commit: &str) -> Markup {
     if commit.is_empty() || commit == "unknown" {
         html! {
@@ -75,4 +77,8 @@ pub fn header() -> Markup {
             "trains.ptrc.gay"
         }
     }
+}
+
+pub fn title() -> String {
+    APP_NAME.to_string()
 }

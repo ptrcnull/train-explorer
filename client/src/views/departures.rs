@@ -28,13 +28,13 @@ impl View for DeparturesView {
 
     async fn render(&mut self) -> Result<(), Error> {
         if self.stop.is_empty() {
-            set_title("Search – trains.ptrc.gay");
+            set_title(&fragments::search::title(""));
             let text = fragments::search::page("", &[]);
             self.el.set_inner_html(&text.into_string());
             return Ok(());
         }
 
-        set_title(&format!("{} – trains.ptrc.gay", self.stop));
+        set_title(&fragments::departures::title(&self.stop));
 
         // self.el.set_inner_html("Loading...");
         self.el.class_list().add_1("disabled")?;

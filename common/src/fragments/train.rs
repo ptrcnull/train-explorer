@@ -1,7 +1,7 @@
 use jiff::{ToSpan, civil::Date};
 use maud::{Markup, html};
 
-use crate::{paths, settings::Settings, types::train::DetailedTrain};
+use crate::{APP_NAME, paths, settings::Settings, types::train::DetailedTrain};
 
 pub fn page(train: &DetailedTrain, settings: &Settings) -> Markup {
     html! {
@@ -119,4 +119,8 @@ pub fn train_details(train: &DetailedTrain, settings: &Settings) -> Markup {
             }
         }
     }
+}
+
+pub fn title(train: &DetailedTrain) -> String {
+    format!("{} {} – {APP_NAME}", train.category, train.comm)
 }

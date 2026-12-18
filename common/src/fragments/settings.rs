@@ -1,6 +1,6 @@
 use maud::{Markup, html};
 
-use crate::{paths, settings::Settings};
+use crate::{APP_NAME, paths, settings::Settings};
 
 pub fn page(settings: &Settings) -> Markup {
     html! {
@@ -21,4 +21,8 @@ pub fn page(settings: &Settings) -> Markup {
             }
         }
     }
+}
+
+pub fn title() -> String {
+    format!("Settings – {APP_NAME}")
 }

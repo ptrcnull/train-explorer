@@ -62,14 +62,17 @@ fn sidebar() -> Markup {
 
 pub fn front_page() -> Response {
     let text = page(
-        "trains.ptrc.gay",
+        &fragments::front_page::title(),
         fragments::front_page::page(env!("BUILD_COMMIT"), None),
     );
     Response::html(text)
 }
 
 pub fn not_found_page(path: &str) -> Response {
-    let text = page("trains.ptrc.gay", fragments::not_found::page(path));
+    let text = page(
+        &fragments::not_found::title(),
+        fragments::not_found::page(path),
+    );
     Response::html(text)
 }
 
@@ -85,7 +88,7 @@ pub fn search(db: &Database, name: Option<String>) -> Response {
     }
 
     let text = page(
-        &format!("Search: {name} – trains"),
+        &fragments::search::title(&name),
         fragments::search::page(&name, &stops),
     );
 
@@ -94,7 +97,10 @@ pub fn search(db: &Database, name: Option<String>) -> Response {
 
 pub fn departures(db: &Database, station: String) -> Response {
     if station.is_empty() {
-        return Response::html(page("Search – trains", fragments::search::page("", &[])));
+        return Response::html(page(
+            &fragments::search::title(""),
+            fragments::search::page("", &[]),
+        ));
     }
 
     let station = station.replace('+', " ");
@@ -108,7 +114,7 @@ pub fn departures(db: &Database, station: String) -> Response {
     let deps = try_or_error!(v1::departures::get_raw(db, &station));
 
     let text = page(
-        &format!("{station} – trains"),
+        &fragments::departures::title(&station),
         fragments::departures::page(&station, &deps),
     );
 
@@ -123,7 +129,10 @@ fn get_today() -> String {
 
 pub fn train(settings: &Settings, db: &Database, date: Option<String>, num: String) -> Response {
     if num.is_empty() {
-        let text = page("trains", fragments::train::page_search());
+        let text = page(
+            &fragments::search::title(""),
+            fragments::train::page_search(),
+        );
         return Response::html(text);
     }
 
@@ -133,7 +142,7 @@ pub fn train(settings: &Settings, db: &Database, date: Option<String>, num: Stri
         Ok(train) => train,
         Err(err) => {
             let text = page(
-                &format!("{} – trains", num),
+                &fragments::error::title(),
                 fragments::train::page_error(&num, &err.to_string()),
             );
             return Response::html(text);
@@ -144,7 +153,7 @@ pub fn train(settings: &Settings, db: &Database, date: Option<String>, num: Stri
     data.insert("train-id", &train.id);
 
     let text = page_with_data(
-        &format!("{} – trains", train.comm),
+        &fragments::train::title(&train),
         fragments::train::page(&train, settings),
         &data,
     );
@@ -154,7 +163,7 @@ pub fn train(settings: &Settings, db: &Database, date: Option<String>, num: Stri
 
 pub fn settings(settings: &Settings) -> Response {
     let text = page(
-        "Settings – trains.ptrc.gay",
+        &fragments::settings::title(),
         fragments::settings::page(settings),
     );
     Response::html(text)
