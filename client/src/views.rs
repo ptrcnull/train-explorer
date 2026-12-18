@@ -36,6 +36,6 @@ pub fn new_view(el: Element, data: &AppData) -> Box<dyn View> {
         "search" => Box::new(SearchView::new(el, data)),
         "train" => Box::new(TrainView::new(el, data)),
         "settings" => Box::new(SettingsView::new(el)),
-        _ => Box::new(NotFoundView::new(el)),
+        view_name => Box::new(NotFoundView::new(el, view_name.to_owned())),
     }
 }

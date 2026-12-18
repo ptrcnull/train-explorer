@@ -68,13 +68,8 @@ pub fn front_page() -> Response {
     Response::html(text)
 }
 
-pub fn not_found_page() -> Response {
-    let text = page(
-        "trains.ptrc.gay",
-        html! {
-            "Page not found"
-        },
-    );
+pub fn not_found_page(path: &str) -> Response {
+    let text = page("trains.ptrc.gay", fragments::not_found::page(path));
     Response::html(text)
 }
 

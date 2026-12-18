@@ -125,7 +125,7 @@ impl Server {
 
             _ => {
                 if request.header("accept").is_some_and(|hdr| hdr.contains("text/html")) {
-                    return pages::not_found_page().with_status_code(404);
+                    return pages::not_found_page(request.raw_url()).with_status_code(404);
                 }
 
                 Response::empty_404()
