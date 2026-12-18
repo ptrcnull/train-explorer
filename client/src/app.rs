@@ -20,9 +20,10 @@ mod wrapper;
 pub use data::AppData;
 
 pub struct App {
-    el: Element,
-    data: AppData,
     view: Box<dyn View>,
+    el: Element,
+
+    pub data: AppData,
 }
 
 pub fn navigate(href: String) {
@@ -48,6 +49,7 @@ impl App {
 
         app.set_url(&init)?;
         hydrate_app(&app.el)?;
+        app.view.hydrate()?;
 
         Ok(app)
     }

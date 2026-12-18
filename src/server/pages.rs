@@ -8,17 +8,14 @@ use rouille_util::try_or_error;
 
 use crate::{db::Database, server::v1};
 
-fn page_with_data(
-    title: &str,
-    markup: Markup,
-    data: Option<&HashMap<&'static str, &String>>,
-) -> Markup {
+fn page_with_data(title: &str, markup: Markup, data: &HashMap<&'static str, &str>) -> Markup {
     html!(
         (DOCTYPE)
         html lang="en" {
             head {
                 meta charset="UTF-8";
                 meta name="viewport" content="width=device-width, initial-scale=1.0";
+                meta name="server-version" content=(env!("BUILD_COMMIT"));
                 title { (title) }
                 link rel="stylesheet" href="/css/main.css";
                 link rel="stylesheet" href="/css/select.css";
@@ -43,7 +40,7 @@ fn page_with_data(
 }
 
 fn page(title: &str, markup: Markup) -> Markup {
-    page_with_data(title, markup, None)
+    page_with_data(title, markup, &HashMap::new())
 }
 
 fn sidebar() -> Markup {
@@ -64,7 +61,10 @@ fn sidebar() -> Markup {
 }
 
 pub fn front_page() -> Response {
-    let text = page("trains.ptrc.gay", fragments::front_page::page());
+    let text = page(
+        "trains.ptrc.gay",
+        fragments::front_page::page(env!("BUILD_COMMIT"), None),
+    );
     Response::html(text)
 }
 
@@ -145,13 +145,13 @@ pub fn train(db: &Database, date: Option<String>, num: String) -> Response {
         }
     };
 
-    let mut data = HashMap::new();
+    let mut data: HashMap<&str, &str> = HashMap::new();
     data.insert("train-id", &train.id);
 
     let text = page_with_data(
         &format!("{} – trains", train.comm),
         fragments::train::page(&train),
-        Some(&data),
+        &data,
     );
 
     Response::html(text)

@@ -22,6 +22,9 @@ pub trait View {
     async fn refresh(&mut self) -> Result<(), Error> {
         self.render().await
     }
+    fn hydrate(&mut self) -> Result<(), Error> {
+        Ok(())
+    }
 }
 
 pub fn new_view(el: Element, data: &AppData) -> Box<dyn View> {
