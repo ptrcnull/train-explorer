@@ -17,7 +17,7 @@ fn commit_link(commit: &str) -> Markup {
 pub fn versions(server_commit: &str, client_commit: Option<&str>) -> Markup {
     let server_ver = html! {
         p {
-            "server built from commit: " (commit_link(&server_commit))
+            "server built from commit: " (commit_link(server_commit))
         }
     };
 
@@ -25,14 +25,14 @@ pub fn versions(server_commit: &str, client_commit: Option<&str>) -> Markup {
         if client_commit == server_commit {
             html! {
                 p {
-                    "app built from commit: " (commit_link(&server_commit))
+                    "app built from commit: " (commit_link(server_commit))
                 }
             }
         } else {
             html! {
                 (server_ver)
                 p {
-                    "client built from commit: " (commit_link(&client_commit))
+                    "client built from commit: " (commit_link(client_commit))
                 }
             }
         }

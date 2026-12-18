@@ -13,7 +13,7 @@ fn get_git_dir() -> Option<PathBuf> {
         return Some(dir);
     };
 
-    return None;
+    None
 }
 
 fn main() {

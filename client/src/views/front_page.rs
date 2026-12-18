@@ -27,7 +27,7 @@ fn get_server_version() -> String {
         return unknown;
     };
 
-    return content;
+    content
 }
 
 impl FrontPageView {

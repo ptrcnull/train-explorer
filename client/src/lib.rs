@@ -71,5 +71,5 @@ pub async fn get_settings() -> Result<Settings, Error> {
         .map(|cookie| (cookie.name.as_str(), cookie.value.as_str()))
         .collect::<HashMap<&str, &str>>();
 
-    return Ok(Settings::from_cookies(cookies));
+    Ok(Settings::from_cookies(cookies))
 }
