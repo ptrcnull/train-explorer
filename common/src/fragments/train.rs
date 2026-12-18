@@ -51,6 +51,11 @@ fn number_is_comm(number: &str, comm: &str) -> bool {
     comm == num_other.to_string()
 }
 
+fn is_name_line(name: &str) -> bool {
+    let prefix = name.trim_end_matches(|c: char| c.is_numeric());
+    prefix.len() != name.len() && (prefix == "EX" || prefix == "PX" || prefix == "P")
+}
+
 pub fn header(train: &DetailedTrain) -> Markup {
     let show_number = !number_is_comm(&train.number, &train.comm);
 
@@ -66,6 +71,7 @@ pub fn header(train: &DetailedTrain) -> Markup {
                 (Some(name), None)
             }
         }
+        Some(name) if is_name_line(name) => (None, Some(name)),
         Some(name) => (Some(name), None),
         None => (None, None),
     };
