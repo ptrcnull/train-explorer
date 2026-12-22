@@ -10,7 +10,6 @@ use wasm_bindgen::JsCast as _;
 use web_sys::{Element, Request, RequestInit, RequestMode, Response};
 
 use crate::{
-    console,
     error::{Error, WithError as _, bail},
     find_main_element, get_current_date,
 };
@@ -107,7 +106,6 @@ impl common::app::App<Error> for ApiClient {
 
         {
             let cache = self.cache_train.read().unwrap();
-            console::log!("cache: {cache:?}");
             if let Some(train) = cache.get(&key) {
                 return Ok(train.clone());
             }
@@ -133,7 +131,6 @@ impl common::app::App<Error> for ApiClient {
 
         {
             let cache = self.cache_train_by_id.read().unwrap();
-            console::log!("cache: {cache:?}");
             if let Some(train) = cache.get(&key) {
                 return Ok(train.clone());
             }
