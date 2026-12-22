@@ -1,12 +1,17 @@
 use std::collections::HashMap;
 
 use chrono::Utc;
-use common::{fragments, get_version_info, paths, settings::Settings};
+use common::{
+    fragments, get_version_info, paths,
+    routes::{ParamHolder, Route, RouteResult, search::SearchRoute},
+    settings::Settings,
+    types::stop::Stop,
+};
 use maud::{DOCTYPE, Markup, PreEscaped, html};
 use rouille::{Request, Response};
 use rouille_util::try_or_error;
 
-use crate::{db::Database, server::v1};
+use crate::{db::Database, error::Error, server::v1};
 
 fn page_with_data(title: &str, markup: Markup, data: &HashMap<&'static str, &str>) -> Markup {
     let version_info = get_version_info!();
@@ -81,39 +86,59 @@ pub fn not_found_page(path: &str) -> Response {
     Response::html(text)
 }
 
-pub fn search(db: &Database, request: &Request) -> Response {
-    let stop = request.get_param("stop");
-    let train = request.get_param("train");
-    let query = request.get_param("query");
+struct RequestWrapper<'a>(&'a Request);
 
-    if let Some(train) = &train {
-        return Response::redirect_308(paths::train::link(train));
+impl<'a> ParamHolder for RequestWrapper<'a> {
+    fn get_param(&self, name: &str) -> Option<String> {
+        self.0.get_param(name)
     }
+}
 
-    let stop = if let Some(query) = &query {
-        if query.chars().all(|c: char| c.is_numeric() || c == '/') {
-            return Response::redirect_308(paths::train::link(query));
-        } else {
-            query
+struct ApiClient<'a>(&'a Database);
+
+impl<'a> common::api::ApiClient<Error> for ApiClient<'a> {
+    async fn stops(&self, search: &str) -> Result<Vec<Stop>, Error> {
+        v1::stops::search_raw(self.0, search)
+    }
+}
+
+fn runtime() -> &'static tokio::runtime::Runtime {
+    static RUNTIME: std::sync::LazyLock<tokio::runtime::Runtime> = std::sync::LazyLock::new(|| {
+        tokio::runtime::Builder::new_multi_thread()
+            .enable_all()
+            .thread_name("itc-tokio-runtime")
+            .build()
+            .expect("tokio no spawn :(")
+    });
+    &RUNTIME
+}
+
+fn render_route(db: &Database, route: impl Route) -> Response {
+    let api = ApiClient(db);
+
+    let rt = runtime();
+    let res = rt.block_on(async { route.render(api).await });
+
+    match res {
+        Ok(RouteResult::Redirect(href)) => Response::redirect_308(href),
+        Ok(RouteResult::Page(title, body)) => {
+            let text = page(&title, body);
+            Response::html(text)
         }
-    } else if let Some(stop) = &stop {
-        stop
-    } else {
-        return Response::redirect_308("/");
-    };
-
-    let stops = try_or_error!(v1::stops::search_raw(db, &stop));
-
-    if stops.len() == 1 {
-        return Response::redirect_308(paths::departures::link(&stops.first().unwrap().name));
+        Err(err) => {
+            let title = fragments::error::title();
+            let body = fragments::error::page(&err.to_string());
+            let text = page(&title, body);
+            Response::html(text)
+        }
     }
+}
 
-    let text = page(
-        &fragments::search::title(&stop),
-        fragments::search::page(&stop, &stops),
-    );
+pub fn search(db: &Database, request: &Request) -> Response {
+    let params = RequestWrapper(request);
+    let route = SearchRoute::new(&params);
 
-    Response::html(text)
+    render_route(db, route)
 }
 
 pub fn departures(db: &Database, station: String) -> Response {

@@ -10,6 +10,14 @@ pub struct ApiClient {
     // cache: HashMap<String, JsValue>,
 }
 
+impl common::api::ApiClient<Error> for ApiClient {
+    async fn stops(&self, search: &str) -> Result<Vec<Stop>, Error> {
+        let url = common::paths::v1_stops_search::link(search);
+
+        self.get(&url).await
+    }
+}
+
 impl ApiClient {
     pub fn new() -> Self {
         Self {}
@@ -41,12 +49,6 @@ impl ApiClient {
         let value = serde_wasm_bindgen::from_value(json).with_err_msg("could not parse value")?;
 
         Ok(value)
-    }
-
-    pub(crate) async fn stops(&self, search: &str) -> Result<Vec<Stop>, Error> {
-        let url = common::paths::v1_stops_search::link(search);
-
-        self.get(&url).await
     }
 
     pub(crate) async fn departures(&self, stop: &str) -> Result<Vec<Departure>, Error> {

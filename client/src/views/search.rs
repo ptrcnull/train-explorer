@@ -1,5 +1,8 @@
 use async_trait::async_trait;
-use common::{fragments, paths};
+use common::{
+    fragments,
+    routes::{ParamHolder, Route as _, RouteResult, search::SearchRoute},
+};
 
 use web_sys::Element;
 
@@ -37,6 +40,17 @@ impl SearchView {
     }
 }
 
+impl ParamHolder for SearchView {
+    fn get_param(&self, name: &str) -> Option<String> {
+        match name {
+            "stop" => self.stop.as_ref().cloned(),
+            "train" => self.train.as_ref().cloned(),
+            "query" => self.query.as_ref().cloned(),
+            _ => None,
+        }
+    }
+}
+
 #[async_trait(?Send)]
 impl View for SearchView {
     async fn update(&mut self, data: &AppData) -> Result<(), Error> {
@@ -45,44 +59,27 @@ impl View for SearchView {
     }
 
     async fn render(&mut self) -> Result<(), Error> {
-        if let Some(train) = &self.train {
-            redirect(paths::train::link(train));
-            return Ok(());
-        }
-
-        let stop = if let Some(query) = &self.query {
-            if query.chars().all(|c: char| c.is_numeric() || c == '/') {
-                redirect(paths::train::link(query));
-                return Ok(());
-            } else {
-                query
-            }
-        } else if let Some(stop) = &self.stop {
-            stop
-        } else {
-            redirect("/".to_owned());
-            return Ok(());
-        };
-
-        set_title(&fragments::search::title(stop));
-
-        self.el.class_list().add_1("disabled")?;
-
+        let route = SearchRoute::new(self);
         let api = ApiClient::new();
 
-        let stops = api.stops(stop).await?;
-
-        if stops.len() == 1
-            && let Some(stop) = stops.first()
-        {
-            redirect(paths::departures::link(&stop.name));
-            return Ok(());
-        }
-
-        let text = fragments::search::page(stop, &stops);
-
+        self.el.class_list().add_1("disabled")?;
+        let res = route.render(api).await;
         self.el.class_list().remove_1("disabled")?;
-        self.el.set_inner_html(&text.into_string());
+
+        match res {
+            Ok(RouteResult::Redirect(href)) => {
+                redirect(href);
+            }
+            Ok(RouteResult::Page(title, text)) => {
+                set_title(&title);
+                self.el.set_inner_html(&text.into_string());
+            }
+            Err(err) => {
+                set_title(&fragments::error::title());
+                let text = fragments::error::page(&err.to_string());
+                self.el.set_inner_html(&text.into_string());
+            }
+        }
 
         Ok(())
     }
