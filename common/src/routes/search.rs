@@ -1,9 +1,9 @@
 use std::error::Error;
 
 use crate::{
-    api::ApiClient,
+    app::App,
     fragments, paths,
-    routes::{ParamHolder, Route, RouteResult},
+    routes::{Route, RouteInput, RouteResult},
 };
 
 #[derive(Default)]
@@ -41,7 +41,7 @@ fn get_train_number(query: &str) -> Option<&str> {
 }
 
 impl Route for SearchRoute {
-    fn new(params: &impl ParamHolder) -> Self {
+    fn new(params: &impl RouteInput) -> Self {
         Self {
             query: params.get_param("query"),
             stop: params.get_param("stop"),
@@ -49,7 +49,7 @@ impl Route for SearchRoute {
         }
     }
 
-    async fn render<E: Error>(&self, api: impl ApiClient<E>) -> Result<RouteResult, E> {
+    async fn render<E: Error>(&self, api: impl App<E>) -> Result<RouteResult, E> {
         if let Some(train) = &self.train {
             return Ok(RouteResult::Redirect(paths::train::link(train)));
         }

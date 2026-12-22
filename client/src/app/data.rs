@@ -1,5 +1,6 @@
 use std::collections::HashMap;
 
+use common::routes::RouteInput;
 use serde::Serialize;
 use wasm_bindgen::{JsValue, prelude::Upcast};
 use web_sys::{Element, Url, UrlSearchParams, js_sys::JSON};
@@ -9,7 +10,17 @@ use crate::{
     error::{Error, WithError as _},
 };
 
-#[derive(Debug, Default, Serialize)]
+impl RouteInput for AppData {
+    fn get_path(&self) -> Vec<String> {
+        self.args.clone()
+    }
+
+    fn get_param(&self, name: &str) -> Option<String> {
+        self.params.get(name).cloned()
+    }
+}
+
+#[derive(Debug, Default, Serialize, Clone)]
 pub struct AppData {
     pub view_name: String,
     pub args: Vec<String>,

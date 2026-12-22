@@ -1,21 +1,20 @@
-use common::types::{departure::Departure, stop::Stop, train::DetailedTrain};
+use common::{
+    paths,
+    settings::Settings,
+    types::{departure::Departure, stop::Stop, train::DetailedTrain},
+};
 use serde::Deserialize;
 use wasm_bindgen::{JsCast as _, prelude::wasm_bindgen};
 use web_sys::{Request, RequestInit, RequestMode, Response};
 
-use crate::error::{Error, WithError, bail};
+use crate::{
+    error::{Error, WithError, bail},
+    get_current_date,
+};
 
 #[wasm_bindgen]
 pub struct ApiClient {
     // cache: HashMap<String, JsValue>,
-}
-
-impl common::api::ApiClient<Error> for ApiClient {
-    async fn stops(&self, search: &str) -> Result<Vec<Stop>, Error> {
-        let url = common::paths::v1_stops_search::link(search);
-
-        self.get(&url).await
-    }
 }
 
 impl ApiClient {
@@ -50,22 +49,35 @@ impl ApiClient {
 
         Ok(value)
     }
+}
 
-    pub(crate) async fn departures(&self, stop: &str) -> Result<Vec<Departure>, Error> {
+impl common::app::App<Error> for ApiClient {
+    fn get_today(&self) -> String {
+        let date = get_current_date();
+        date[0..10].to_owned()
+    }
+
+    async fn get_settings(&self) -> Result<Settings, Error> {
+        crate::get_settings().await
+    }
+
+    async fn stops(&self, search: &str) -> Result<Vec<Stop>, Error> {
+        let url = paths::v1_stops_search::link(search);
+        self.get(&url).await
+    }
+
+    async fn train(&self, date: &str, num: &str) -> Result<DetailedTrain, Error> {
+        let url = paths::v1_dates_date_train::link(date, num);
+        self.get(&url).await
+    }
+
+    async fn train_by_id(&self, id: &str) -> Result<DetailedTrain, Error> {
+        let url = paths::v1_trains_train::link(id);
+        self.get(&url).await
+    }
+
+    async fn departures(&self, stop: &str) -> Result<Vec<Departure>, Error> {
         let url = common::paths::v1_departures::link(stop);
-
-        self.get(&url).await
-    }
-
-    pub(crate) async fn train(&self, date: &str, num: &str) -> Result<DetailedTrain, Error> {
-        let url = common::paths::v1_dates_date_train::link(date, num);
-
-        self.get(&url).await
-    }
-
-    pub(crate) async fn train_by_id(&self, id: &str) -> Result<DetailedTrain, Error> {
-        let url = common::paths::v1_trains_train::link(id);
-
         self.get(&url).await
     }
 }

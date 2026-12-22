@@ -16,6 +16,7 @@ use crate::{
     error::{Error, WithError as _},
 };
 
+mod app;
 mod pages;
 
 pub mod v1;
@@ -70,10 +71,10 @@ impl Server {
             // new frontend
             (GET) ["/"] => pages::front_page(),
             (GET) [paths::search::pat] => pages::search(&self.database, request),
-            (GET) [paths::departures_empty::pat] => pages::departures(&self.database, String::new()),
-            (GET) [paths::departures::pat, stop: String] => pages::departures(&self.database, stop),
-            (GET) [paths::train::pat, number: String] => pages::train(&settings, &self.database, None, number),
-            (GET) [paths::train_with_date::pat, number: String, date: String] => pages::train(&settings, &self.database, Some(date), number),
+            (GET) [paths::departures_empty::pat] => pages::departures(&self.database, request),
+            (GET) [paths::departures::pat, stop: String] => pages::departures(&self.database, request),
+            (GET) [paths::train::pat, number: String] => pages::train(&self.database, request),
+            (GET) [paths::train_with_date::pat, number: String, date: String] => pages::train(&self.database, request),
             (GET) [paths::settings::pat] => pages::settings(&settings),
             (POST) [paths::settings::pat] => save_settings(&settings, request),
 

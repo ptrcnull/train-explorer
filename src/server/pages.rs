@@ -1,17 +1,17 @@
 use std::collections::HashMap;
 
-use chrono::Utc;
 use common::{
     fragments, get_version_info, paths,
-    routes::{ParamHolder, Route, RouteResult, search::SearchRoute},
+    routes::{
+        Route, RouteInput, RouteResult, departures::DeparturesRoute, search::SearchRoute,
+        train::TrainRoute,
+    },
     settings::Settings,
-    types::stop::Stop,
 };
 use maud::{DOCTYPE, Markup, PreEscaped, html};
 use rouille::{Request, Response};
-use rouille_util::try_or_error;
 
-use crate::{db::Database, error::Error, server::v1};
+use crate::{db::Database, server::app::App};
 
 fn page_with_data(title: &str, markup: Markup, data: &HashMap<&'static str, &str>) -> Markup {
     let version_info = get_version_info!();
@@ -88,17 +88,18 @@ pub fn not_found_page(path: &str) -> Response {
 
 struct RequestWrapper<'a>(&'a Request);
 
-impl<'a> ParamHolder for RequestWrapper<'a> {
+impl<'a> RouteInput for RequestWrapper<'a> {
+    fn get_path(&self) -> Vec<String> {
+        self.0
+            .url()
+            .split('/')
+            .skip(2)
+            .map(|a| a.to_owned())
+            .collect()
+    }
+
     fn get_param(&self, name: &str) -> Option<String> {
         self.0.get_param(name)
-    }
-}
-
-struct ApiClient<'a>(&'a Database);
-
-impl<'a> common::api::ApiClient<Error> for ApiClient<'a> {
-    async fn stops(&self, search: &str) -> Result<Vec<Stop>, Error> {
-        v1::stops::search_raw(self.0, search)
     }
 }
 
@@ -106,18 +107,20 @@ fn runtime() -> &'static tokio::runtime::Runtime {
     static RUNTIME: std::sync::LazyLock<tokio::runtime::Runtime> = std::sync::LazyLock::new(|| {
         tokio::runtime::Builder::new_multi_thread()
             .enable_all()
-            .thread_name("itc-tokio-runtime")
+            .thread_name("pkpic-spotter-rust-async")
             .build()
             .expect("tokio no spawn :(")
     });
     &RUNTIME
 }
 
-fn render_route(db: &Database, route: impl Route) -> Response {
-    let api = ApiClient(db);
+fn render_route<R: Route>(db: &Database, request: &Request) -> Response {
+    let route = R::new(&RequestWrapper(request));
+
+    let app = App(db, request);
 
     let rt = runtime();
-    let res = rt.block_on(async { route.render(api).await });
+    let res = rt.block_on(async { route.render(app).await });
 
     match res {
         Ok(RouteResult::Redirect(href)) => Response::redirect_308(href),
@@ -135,76 +138,15 @@ fn render_route(db: &Database, route: impl Route) -> Response {
 }
 
 pub fn search(db: &Database, request: &Request) -> Response {
-    let params = RequestWrapper(request);
-    let route = SearchRoute::new(&params);
-
-    render_route(db, route)
+    render_route::<SearchRoute>(db, request)
 }
 
-pub fn departures(db: &Database, station: String) -> Response {
-    if station.is_empty() {
-        return Response::html(page(
-            &fragments::search::title(""),
-            fragments::search::page("", &[]),
-        ));
-    }
-
-    let station = station.replace('+', " ");
-
-    let stop = try_or_error!(v1::departures::get_stop(db, &station));
-    if stop.name != station && stop.id.to_string() != station {
-        return Response::redirect_308(paths::departures::link(&stop.name));
-        // return Response::redirect_308(paths::departures::link(&stop.id.to_string()));
-    }
-
-    let deps = try_or_error!(v1::departures::get_raw(db, &station));
-
-    let text = page(
-        &fragments::departures::title(&station),
-        fragments::departures::page(&station, &deps),
-    );
-
-    Response::html(text)
+pub fn departures(db: &Database, request: &Request) -> Response {
+    render_route::<DeparturesRoute>(db, request)
 }
 
-fn get_today() -> String {
-    let now = Utc::now();
-
-    now.date_naive().to_string()
-}
-
-pub fn train(settings: &Settings, db: &Database, date: Option<String>, num: String) -> Response {
-    if num.is_empty() {
-        let text = page(
-            &fragments::search::title(""),
-            fragments::train::page_search(),
-        );
-        return Response::html(text);
-    }
-
-    let date = date.unwrap_or_else(get_today);
-
-    let train = match v1::train::find_train(db, &date, &num) {
-        Ok(train) => train,
-        Err(err) => {
-            let text = page(
-                &fragments::error::title(),
-                fragments::train::page_error(&num, &err.to_string()),
-            );
-            return Response::html(text);
-        }
-    };
-
-    let mut data: HashMap<&str, &str> = HashMap::new();
-    data.insert("train-id", &train.id);
-
-    let text = page_with_data(
-        &fragments::train::title(&train),
-        fragments::train::page(&train, settings),
-        &data,
-    );
-
-    Response::html(text)
+pub fn train(db: &Database, request: &Request) -> Response {
+    render_route::<TrainRoute>(db, request)
 }
 
 pub fn settings(settings: &Settings) -> Response {

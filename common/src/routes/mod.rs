@@ -2,21 +2,25 @@ use std::error::Error;
 
 use maud::Markup;
 
-use crate::api::ApiClient;
+use crate::app::App;
 
+pub mod departures;
+pub mod not_found;
 pub mod search;
+pub mod train;
 
-pub trait ParamHolder {
+pub trait RouteInput {
+    fn get_path(&self) -> Vec<String>;
     fn get_param(&self, name: &str) -> Option<String>;
 }
 
 #[allow(async_fn_in_trait)]
 pub trait Route: Default {
-    fn new(_params: &impl ParamHolder) -> Self {
+    fn new(_params: &impl RouteInput) -> Self {
         Default::default()
     }
 
-    async fn render<E: Error>(&self, api: impl ApiClient<E>) -> Result<RouteResult, E>;
+    async fn render<E: Error>(&self, api: impl App<E>) -> Result<RouteResult, E>;
 }
 
 pub enum RouteResult {
