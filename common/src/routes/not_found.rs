@@ -14,7 +14,7 @@ impl Route for NotFoundRoute {
         Self(params.get_path().join("/"))
     }
 
-    async fn render<E: Error>(&self, _api: impl App<E>) -> Result<RouteResult, E> {
+    async fn render<E: Error>(&self, _api: &impl App<E>) -> Result<RouteResult, E> {
         let title = fragments::not_found::title();
         let body = fragments::not_found::page(&self.0);
 

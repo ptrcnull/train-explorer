@@ -22,7 +22,7 @@ impl Route for DeparturesRoute {
         Self { stop }
     }
 
-    async fn render<E: Error>(&self, app: impl App<E>) -> Result<RouteResult, E> {
+    async fn render<E: Error>(&self, app: &impl App<E>) -> Result<RouteResult, E> {
         if self.stop.is_empty() {
             let title = fragments::search::title("");
             let body = fragments::search::page("", &[]);

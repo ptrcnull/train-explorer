@@ -10,7 +10,7 @@ pub struct Train {
     pub route_id: i32,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct DetailedTrain {
     pub id: String,
     pub date: String,
@@ -21,7 +21,7 @@ pub struct DetailedTrain {
     pub stops: Vec<DetailedTrainStop>,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct DetailedTrainStop {
     pub id: i32,
     pub passenger: bool,
@@ -33,7 +33,7 @@ pub struct DetailedTrainStop {
     pub new_platform: Option<String>,
 }
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct DetailedTrainStopTime {
     pub time: String,
     pub platform: Option<String>,

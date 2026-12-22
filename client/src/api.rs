@@ -1,25 +1,35 @@
+use std::{collections::HashMap, sync::RwLock};
+
 use common::{
     paths,
     settings::Settings,
     types::{departure::Departure, stop::Stop, train::DetailedTrain},
 };
 use serde::Deserialize;
-use wasm_bindgen::{JsCast as _, prelude::wasm_bindgen};
+use wasm_bindgen::JsCast as _;
 use web_sys::{Request, RequestInit, RequestMode, Response};
 
 use crate::{
-    error::{Error, WithError, bail},
+    error::{Error, WithError as _, bail},
     get_current_date,
 };
 
-#[wasm_bindgen]
+pub fn client() -> &'static ApiClient {
+    static CLIENT: std::sync::LazyLock<ApiClient> = std::sync::LazyLock::new(|| ApiClient::new());
+    &CLIENT
+}
+
 pub struct ApiClient {
-    // cache: HashMap<String, JsValue>,
+    cache_train: RwLock<HashMap<(String, String), DetailedTrain>>,
+    cache_train_by_id: RwLock<HashMap<String, DetailedTrain>>,
 }
 
 impl ApiClient {
     pub fn new() -> Self {
-        Self {}
+        Self {
+            cache_train: RwLock::new(HashMap::new()),
+            cache_train_by_id: RwLock::new(HashMap::new()),
+        }
     }
 
     async fn get<T: for<'de> Deserialize<'de>>(&self, url: &str) -> Result<T, Error> {
@@ -67,13 +77,55 @@ impl common::app::App<Error> for ApiClient {
     }
 
     async fn train(&self, date: &str, num: &str) -> Result<DetailedTrain, Error> {
+        let key = (date.to_owned(), num.to_owned());
+
+        {
+            let cache = self.cache_train.read().unwrap();
+            console::log!("cache: {cache:?}");
+            if let Some(train) = cache.get(&key) {
+                return Ok(train.clone());
+            }
+        }
+
         let url = paths::v1_dates_date_train::link(date, num);
-        self.get(&url).await
+        let train: DetailedTrain = self.get(&url).await?;
+
+        {
+            let mut cache = self.cache_train.write().unwrap();
+            cache.insert(key, train.clone());
+        }
+        {
+            let mut cache = self.cache_train_by_id.write().unwrap();
+            cache.insert(train.id.clone(), train.clone());
+        }
+
+        Ok(train)
     }
 
     async fn train_by_id(&self, id: &str) -> Result<DetailedTrain, Error> {
+        let key = id.to_owned();
+
+        {
+            let cache = self.cache_train_by_id.read().unwrap();
+            console::log!("cache: {cache:?}");
+            if let Some(train) = cache.get(&key) {
+                return Ok(train.clone());
+            }
+        }
+
         let url = paths::v1_trains_train::link(id);
-        self.get(&url).await
+        let train: DetailedTrain = self.get(&url).await?;
+
+        {
+            let mut cache = self.cache_train_by_id.write().unwrap();
+            cache.insert(key, train.clone());
+        }
+        {
+            let mut cache = self.cache_train.write().unwrap();
+            cache.insert((train.date.clone(), train.comm.clone()), train.clone());
+        }
+
+        Ok(train)
     }
 
     async fn departures(&self, stop: &str) -> Result<Vec<Departure>, Error> {

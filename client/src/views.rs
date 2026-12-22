@@ -11,7 +11,7 @@ use common::{
 use web_sys::Element;
 
 use crate::{
-    api::ApiClient,
+    api,
     app::{AppData, redirect},
     error::Error,
     set_title,
@@ -73,7 +73,7 @@ impl<R: Route> View for RoutedView<R> {
     async fn render(&mut self) -> Result<(), Error> {
         let route = R::new(&self.data);
 
-        let api = ApiClient::new();
+        let api = api::client();
 
         self.el.class_list().add_1("disabled")?;
         let res = route.render(api).await;

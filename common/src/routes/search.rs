@@ -49,7 +49,7 @@ impl Route for SearchRoute {
         }
     }
 
-    async fn render<E: Error>(&self, api: impl App<E>) -> Result<RouteResult, E> {
+    async fn render<E: Error>(&self, api: &impl App<E>) -> Result<RouteResult, E> {
         if let Some(train) = &self.train {
             return Ok(RouteResult::Redirect(paths::train::link(train)));
         }

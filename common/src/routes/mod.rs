@@ -20,7 +20,7 @@ pub trait Route: Default {
         Default::default()
     }
 
-    async fn render<E: Error>(&self, api: impl App<E>) -> Result<RouteResult, E>;
+    async fn render<E: Error>(&self, api: &impl App<E>) -> Result<RouteResult, E>;
 }
 
 pub enum RouteResult {

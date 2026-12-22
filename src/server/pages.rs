@@ -120,7 +120,7 @@ fn render_route<R: Route>(db: &Database, request: &Request) -> Response {
     let app = App(db, request);
 
     let rt = runtime();
-    let res = rt.block_on(async { route.render(app).await });
+    let res = rt.block_on(async { route.render(&app).await });
 
     match res {
         Ok(RouteResult::Redirect(href)) => Response::redirect_308(href),
