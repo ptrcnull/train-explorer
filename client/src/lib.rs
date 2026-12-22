@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use common::settings::Settings;
 use serde::Deserialize;
 use wasm_bindgen::prelude::*;
-use web_sys::{js_sys::Date, window};
+use web_sys::{Element, js_sys::Date, window};
 
 mod api;
 mod app;
@@ -72,4 +72,14 @@ pub async fn get_settings() -> Result<Settings, Error> {
         .collect::<HashMap<&str, &str>>();
 
     Ok(Settings::from_cookies(cookies))
+}
+
+pub fn find_main_element() -> Result<Element, Error> {
+    let window = window().with_err_msg("no window")?;
+    let document = window.document().with_err_msg("no document")?;
+    let element = document
+        .query_selector("main")
+        .map_err(Error::from)?
+        .with_err_msg("no <main> element")?;
+    Ok(element)
 }

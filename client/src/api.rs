@@ -7,11 +7,12 @@ use common::{
 };
 use serde::Deserialize;
 use wasm_bindgen::JsCast as _;
-use web_sys::{Request, RequestInit, RequestMode, Response};
+use web_sys::{Element, Request, RequestInit, RequestMode, Response};
 
 use crate::{
+    console,
     error::{Error, WithError as _, bail},
-    get_current_date,
+    find_main_element, get_current_date,
 };
 
 pub fn client() -> &'static ApiClient {
@@ -20,6 +21,8 @@ pub fn client() -> &'static ApiClient {
 }
 
 pub struct ApiClient {
+    el: Element,
+
     cache_train: RwLock<HashMap<(String, String), DetailedTrain>>,
     cache_train_by_id: RwLock<HashMap<String, DetailedTrain>>,
 }
@@ -27,6 +30,7 @@ pub struct ApiClient {
 impl ApiClient {
     pub fn new() -> Self {
         Self {
+            el: find_main_element().unwrap(),
             cache_train: RwLock::new(HashMap::new()),
             cache_train_by_id: RwLock::new(HashMap::new()),
         }
@@ -39,8 +43,14 @@ impl ApiClient {
 
         let request = Request::new_with_str_and_init(url, &opts)?;
 
+        self.lock()?;
+
         let window = web_sys::window().unwrap();
-        let resp_value = window.fetch_with_request(&request).await?;
+        let res = window.fetch_with_request(&request).await;
+
+        self.unlock()?;
+
+        let resp_value = res?;
 
         // `resp_value` is a `Response` object.
         assert!(resp_value.is_instance_of::<Response>());
@@ -58,6 +68,22 @@ impl ApiClient {
         let value = serde_wasm_bindgen::from_value(json).with_err_msg("could not parse value")?;
 
         Ok(value)
+    }
+
+    fn lock(&self) -> Result<(), Error> {
+        self.el
+            .class_list()
+            .add_1("disabled")
+            .map_err(Error::from)
+            .with_err_msg("could not add .disabled")
+    }
+
+    fn unlock(&self) -> Result<(), Error> {
+        self.el
+            .class_list()
+            .remove_1("disabled")
+            .map_err(Error::from)
+            .with_err_msg("could not add .disabled")
     }
 }
 

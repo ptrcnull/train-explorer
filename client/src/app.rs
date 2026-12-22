@@ -10,6 +10,7 @@ thread_local! {
 use crate::{
     console,
     error::{Error, WithError as _},
+    find_main_element,
     hydrate::hydrate_app,
     views::{View, new_view},
 };
@@ -73,11 +74,7 @@ impl App {
 
     pub fn new_auto() -> Result<Self, Error> {
         let window = window().with_err_msg("no window")?;
-        let document = window.document().with_err_msg("no document")?;
-        let element = document
-            .query_selector("main")
-            .map_err(Error::from)?
-            .with_err_msg("no <main> element")?;
+        let element = find_main_element()?;
 
         let init = window.location().href().map_err(Error::from)?;
 

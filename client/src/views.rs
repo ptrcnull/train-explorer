@@ -75,9 +75,7 @@ impl<R: Route> View for RoutedView<R> {
 
         let api = api::client();
 
-        self.el.class_list().add_1("disabled")?;
         let res = route.render(api).await;
-        self.el.class_list().remove_1("disabled")?;
 
         match res {
             Ok(RouteResult::Redirect(href)) => {
