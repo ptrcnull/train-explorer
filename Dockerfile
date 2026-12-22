@@ -17,7 +17,7 @@ RUN cargo install wasm-bindgen-cli --version $(cat /tmp/wasm-bindgen-ver)
 
 FROM alpine:edge AS builder
 
-RUN apk add --no-cache cargo openssl-dev sqlite-dev wasm-pack rust-wasm cmd:wasm-ld lld
+RUN apk add --no-cache cargo openssl-dev sqlite-dev wasm-pack rust-wasm cmd:wasm-ld lld git
 COPY --from=wasm-bindgen /root/.cargo/bin/wasm-bindgen /usr/bin/wasm-bindgen
 WORKDIR /src
 
