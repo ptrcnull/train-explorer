@@ -1,6 +1,9 @@
 use wasm_bindgen::{JsValue, prelude::wasm_bindgen};
 
-use crate::{app::APP_INSTANCE, error::Error};
+use crate::{
+    app::{APP_INSTANCE, NavigateMode},
+    error::Error,
+};
 
 #[wasm_bindgen]
 pub struct AppWrapper;
@@ -17,7 +20,12 @@ impl AppWrapper {
     pub async fn navigate(&mut self, path: &str, from_pop_state: bool) -> Result<(), Error> {
         let app = APP_INSTANCE.with(|app| app.clone());
         let mut app = app.borrow_mut();
-        app.navigate(path, from_pop_state).await
+        let mode = if from_pop_state {
+            NavigateMode::Back
+        } else {
+            NavigateMode::Navigate
+        };
+        app.navigate(path, mode).await
     }
 
     pub fn get_data(&self) -> Result<JsValue, serde_wasm_bindgen::Error> {

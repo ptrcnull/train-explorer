@@ -26,11 +26,28 @@ pub struct App {
     pub data: AppData,
 }
 
+#[derive(PartialEq, Eq)]
+pub enum NavigateMode {
+    Navigate,
+    Redirect,
+    Back,
+}
+
 pub fn navigate(href: String) {
     spawn_local(async move {
         let app = APP_INSTANCE.with(|app| app.clone());
         let mut app = app.borrow_mut();
-        if let Err(err) = app.navigate(&href, false).await {
+        if let Err(err) = app.navigate(&href, NavigateMode::Navigate).await {
+            console::error!("could not navigate: {err}");
+        };
+    });
+}
+
+pub fn redirect(href: String) {
+    spawn_local(async move {
+        let app = APP_INSTANCE.with(|app| app.clone());
+        let mut app = app.borrow_mut();
+        if let Err(err) = app.navigate(&href, NavigateMode::Redirect).await {
             console::error!("could not navigate: {err}");
         };
     });
@@ -91,7 +108,7 @@ impl App {
     }
 
     /// Change app URL, reloading the view
-    pub async fn navigate(&mut self, path: &str, skip_history: bool) -> Result<(), Error> {
+    pub async fn navigate(&mut self, path: &str, mode: NavigateMode) -> Result<(), Error> {
         let old_view = self.data.view_name.clone();
 
         if path.is_empty() {
@@ -104,10 +121,17 @@ impl App {
             self.set_url(path)?;
         }
 
-        if !skip_history {
-            let window = window().with_err_msg("no window")?;
-            let history = window.history()?;
-            history.push_state_with_url(&JsValue::NULL, "", Some(path))?;
+        let window = window().with_err_msg("no window")?;
+        let history = window.history()?;
+
+        match mode {
+            NavigateMode::Navigate => {
+                history.push_state_with_url(&JsValue::NULL, "", Some(path))?;
+            }
+            NavigateMode::Redirect => {
+                history.replace_state_with_url(&JsValue::NULL, "", Some(path))?;
+            }
+            NavigateMode::Back => {}
         }
 
         if self.data.view_name == old_view {
