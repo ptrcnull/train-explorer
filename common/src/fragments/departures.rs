@@ -6,7 +6,7 @@ pub fn page(stop_name: &str, deps: &[Departure]) -> Markup {
     html! {
         nav {
             (super::navbar::sidebar_button())
-            (crate::fragments::search::header(stop_name))
+            (crate::fragments::search::header_stop(stop_name))
         }
         article {
             (departures(deps))

@@ -13,6 +13,7 @@ use crate::{
 
 pub struct SearchView {
     el: Element,
+    query: Option<String>,
     stop: Option<String>,
     train: Option<String>,
 }
@@ -21,6 +22,7 @@ impl SearchView {
     pub fn new(el: Element, data: &AppData) -> Self {
         let mut view = Self {
             el,
+            query: None,
             stop: None,
             train: None,
         };
@@ -31,6 +33,7 @@ impl SearchView {
     fn update_params(&mut self, data: &AppData) {
         self.stop = data.params.get("stop").cloned();
         self.train = data.params.get("train").cloned();
+        self.query = data.params.get("query").cloned();
     }
 }
 
@@ -47,7 +50,16 @@ impl View for SearchView {
             return Ok(());
         }
 
-        let Some(stop) = &self.stop else {
+        let stop = if let Some(query) = &self.query {
+            if query.chars().all(|c: char| c.is_numeric() || c == '/') {
+                redirect(paths::train::link(query));
+                return Ok(());
+            } else {
+                query
+            }
+        } else if let Some(stop) = &self.stop {
+            stop
+        } else {
             redirect("/".to_owned());
             return Ok(());
         };

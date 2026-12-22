@@ -47,20 +47,22 @@ pub fn page(search: &str, stops: &[Stop]) -> Markup {
 }
 
 pub fn header(search: &str) -> Markup {
-    html! {
-        nav-main {
-            form action=(paths::search::link()) {
-                input type="text" name="stop" placeholder="Search stations/stops..." value=(search);
-            }
-        }
-    }
+    make_header(search, "query", "Search stations/stops/trains...")
+}
+
+pub fn header_stop(search: &str) -> Markup {
+    make_header(search, "stop", "Search stations/stops...")
 }
 
 pub fn header_train(search: &str) -> Markup {
+    make_header(search, "train", "Enter train number...")
+}
+
+fn make_header(search: &str, name: &str, placeholder: &str) -> Markup {
     html! {
         nav-main {
             form action=(paths::search::link()) {
-                input type="text" name="train" placeholder="Enter train number..." value=(search);
+                input type="text" name=(name) placeholder=(placeholder) value=(search) autocomplete="off";
             }
         }
     }

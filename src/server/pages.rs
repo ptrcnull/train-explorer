@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use chrono::Utc;
 use common::{fragments, paths, settings::Settings};
 use maud::{DOCTYPE, Markup, PreEscaped, html};
-use rouille::Response;
+use rouille::{Request, Response};
 use rouille_util::try_or_error;
 
 use crate::{db::Database, server::v1};
@@ -76,20 +76,36 @@ pub fn not_found_page(path: &str) -> Response {
     Response::html(text)
 }
 
-pub fn search(db: &Database, name: Option<String>) -> Response {
-    let Some(name) = name else {
+pub fn search(db: &Database, request: &Request) -> Response {
+    let stop = request.get_param("stop");
+    let train = request.get_param("train");
+    let query = request.get_param("query");
+
+    if let Some(train) = &train {
+        return Response::redirect_308(paths::train::link(train));
+    }
+
+    let stop = if let Some(query) = &query {
+        if query.chars().all(|c: char| c.is_numeric() || c == '/') {
+            return Response::redirect_308(paths::train::link(query));
+        } else {
+            query
+        }
+    } else if let Some(stop) = &stop {
+        stop
+    } else {
         return Response::redirect_308("/");
     };
 
-    let stops = try_or_error!(v1::stops::search_raw(db, &name));
+    let stops = try_or_error!(v1::stops::search_raw(db, &stop));
 
     if stops.len() == 1 {
         return Response::redirect_308(paths::departures::link(&stops.first().unwrap().name));
     }
 
     let text = page(
-        &fragments::search::title(&name),
-        fragments::search::page(&name, &stops),
+        &fragments::search::title(&stop),
+        fragments::search::page(&stop, &stops),
     );
 
     Response::html(text)
