@@ -5,7 +5,7 @@ use web_sys::Element;
 
 use crate::{
     api::ApiClient,
-    app::{AppData, navigate},
+    app::{AppData, redirect},
     error::Error,
     set_title,
     views::View,
@@ -43,12 +43,12 @@ impl View for SearchView {
 
     async fn render(&mut self) -> Result<(), Error> {
         if let Some(train) = &self.train {
-            navigate(paths::train::link(train));
+            redirect(paths::train::link(train));
             return Ok(());
         }
 
         let Some(stop) = &self.stop else {
-            navigate("/".to_owned());
+            redirect("/".to_owned());
             return Ok(());
         };
 
@@ -63,7 +63,7 @@ impl View for SearchView {
         if stops.len() == 1
             && let Some(stop) = stops.first()
         {
-            navigate(paths::departures::link(&stop.name));
+            redirect(paths::departures::link(&stop.name));
             return Ok(());
         }
 
