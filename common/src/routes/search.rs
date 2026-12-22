@@ -56,7 +56,13 @@ impl Route for SearchRoute {
 
         let stop = if let Some(query) = &self.query {
             if let Some(num) = get_train_number(query) {
-                return Ok(RouteResult::Redirect(paths::train::link(num)));
+                let today = api.get_today();
+                let train = api.train(&today, num).await;
+                if train.is_ok() {
+                    return Ok(RouteResult::Redirect(paths::train::link(num)));
+                } else {
+                    query
+                }
             } else {
                 query
             }
