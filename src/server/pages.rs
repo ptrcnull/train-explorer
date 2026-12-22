@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
 use chrono::Utc;
-use common::{fragments, paths, settings::Settings};
+use common::{fragments, get_version_info, paths, settings::Settings};
 use maud::{DOCTYPE, Markup, PreEscaped, html};
 use rouille::{Request, Response};
 use rouille_util::try_or_error;
@@ -9,13 +9,17 @@ use rouille_util::try_or_error;
 use crate::{db::Database, server::v1};
 
 fn page_with_data(title: &str, markup: Markup, data: &HashMap<&'static str, &str>) -> Markup {
+    let version_info = get_version_info!();
+
     html!(
         (DOCTYPE)
         html lang="en" {
             head {
                 meta charset="UTF-8";
                 meta name="viewport" content="width=device-width, initial-scale=1.0";
-                meta name="server-version" content=(env!("BUILD_COMMIT"));
+
+                (version_info.meta_headers())
+
                 title { (title) }
                 link rel="stylesheet" href="/css/main.css";
                 link rel="stylesheet" href="/css/select.css";
@@ -61,9 +65,10 @@ fn sidebar() -> Markup {
 }
 
 pub fn front_page() -> Response {
+    let version = get_version_info!();
     let text = page(
         &fragments::front_page::title(),
-        fragments::front_page::page(env!("BUILD_COMMIT"), None),
+        fragments::front_page::page(&version, None),
     );
     Response::html(text)
 }
