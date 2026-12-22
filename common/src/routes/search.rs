@@ -13,6 +13,33 @@ pub struct SearchRoute {
     train: Option<String>,
 }
 
+fn is_category(cat: &str) -> bool {
+    let lower = cat.to_lowercase();
+
+    lower == "ic" || lower == "tlk" || lower == "eic" || lower == "eip" || lower == "ec"
+}
+
+fn get_train_number(query: &str) -> Option<&str> {
+    let query = query.trim();
+
+    if query.chars().all(|c: char| c.is_numeric() || c == '/') {
+        return Some(query);
+    }
+
+    if let Some(pos) = query.find(' ') {
+        let (left, right) = query.split_at(pos);
+        let right = &right[1..];
+
+        if is_category(left)
+            && let Some(number) = get_train_number(right)
+        {
+            return Some(number);
+        }
+    }
+
+    None
+}
+
 impl Route for SearchRoute {
     fn new(params: &impl ParamHolder) -> Self {
         Self {
@@ -28,8 +55,8 @@ impl Route for SearchRoute {
         }
 
         let stop = if let Some(query) = &self.query {
-            if query.chars().all(|c: char| c.is_numeric() || c == '/') {
-                return Ok(RouteResult::Redirect(paths::train::link(query)));
+            if let Some(num) = get_train_number(query) {
+                return Ok(RouteResult::Redirect(paths::train::link(num)));
             } else {
                 query
             }
