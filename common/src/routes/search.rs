@@ -55,6 +55,10 @@ impl Route for SearchRoute {
         }
 
         let stop = if let Some(query) = &self.query {
+            if query.is_empty() {
+                return Ok(RouteResult::Redirect("/".to_owned()));
+            }
+
             if let Some(num) = get_train_number(query) {
                 let today = api.get_today();
                 let train = api.train(&today, num).await;
