@@ -27,9 +27,6 @@ use settings::SettingsView;
 pub trait View {
     async fn update(&mut self, data: &AppData) -> Result<(), Error>;
     async fn render(&mut self) -> Result<(), Error>;
-    async fn refresh(&mut self) -> Result<(), Error> {
-        self.render().await
-    }
     fn hydrate(&mut self) -> Result<(), Error> {
         Ok(())
     }
@@ -79,7 +76,7 @@ impl<R: Route> View for RoutedView<R> {
 
         match res {
             Ok(RouteResult::Redirect(href)) => {
-                redirect(href);
+                redirect(href, None);
             }
             Ok(RouteResult::Page(title, text)) => {
                 set_title(&title);

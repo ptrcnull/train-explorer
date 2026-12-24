@@ -25,7 +25,7 @@ impl AppWrapper {
         } else {
             NavigateMode::Navigate
         };
-        app.navigate(path, mode).await
+        app.navigate(path, None, mode).await
     }
 
     pub fn get_data(&self) -> Result<JsValue, serde_wasm_bindgen::Error> {

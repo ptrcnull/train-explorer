@@ -1,4 +1,4 @@
-use std::{cell::RefCell, rc::Rc};
+use std::{cell::RefCell, collections::HashMap, rc::Rc};
 
 use wasm_bindgen::JsValue;
 use web_sys::{Element, js_sys::futures::spawn_local, window};
@@ -34,21 +34,21 @@ pub enum NavigateMode {
     Back,
 }
 
-pub fn navigate(href: String) {
+pub fn navigate(href: String, data: Option<HashMap<String, String>>) {
     spawn_local(async move {
         let app = APP_INSTANCE.with(|app| app.clone());
         let mut app = app.borrow_mut();
-        if let Err(err) = app.navigate(&href, NavigateMode::Navigate).await {
+        if let Err(err) = app.navigate(&href, data, NavigateMode::Navigate).await {
             console::error!("could not navigate: {err}");
         };
     });
 }
 
-pub fn redirect(href: String) {
+pub fn redirect(href: String, data: Option<HashMap<String, String>>) {
     spawn_local(async move {
         let app = APP_INSTANCE.with(|app| app.clone());
         let mut app = app.borrow_mut();
-        if let Err(err) = app.navigate(&href, NavigateMode::Redirect).await {
+        if let Err(err) = app.navigate(&href, data, NavigateMode::Redirect).await {
             console::error!("could not navigate: {err}");
         };
     });
@@ -84,39 +84,27 @@ impl App {
     fn set_url(&mut self, path: &str) -> Result<(), JsValue> {
         self.data = AppData::parse(path)?;
 
-        console::log!("navigate! '{path}' => {:?}", self.data);
-
-        Ok(())
-    }
-
-    pub async fn refresh(&mut self) -> Result<(), Error> {
-        self.view.refresh().await?;
-        hydrate_app(&self.el)?;
-
-        Ok(())
-    }
-
-    pub async fn update_data_with_query(&mut self, query: &str) -> Result<(), Error> {
-        self.data.update_query(query)?;
-        self.view.update(&self.data).await?;
-        hydrate_app(&self.el)?;
-
         Ok(())
     }
 
     /// Change app URL, reloading the view
-    pub async fn navigate(&mut self, path: &str, mode: NavigateMode) -> Result<(), Error> {
+    pub async fn navigate(
+        &mut self,
+        path: &str,
+        data: Option<HashMap<String, String>>,
+        mode: NavigateMode,
+    ) -> Result<(), Error> {
         let old_view = self.data.view_name.clone();
-
-        if path.is_empty() {
-            return self.refresh().await;
-        }
 
         if path.starts_with('?') {
             self.data.update_query(path)?;
         } else {
             self.set_url(path)?;
         }
+
+        self.data.data = data;
+
+        console::log!("navigate! '{path}' => {:?}", self.data);
 
         let window = window().with_err_msg("no window")?;
         let history = window.history()?;
@@ -140,7 +128,6 @@ impl App {
         }
 
         hydrate_app(&self.el)?;
-        self.data.params.remove("refresh");
 
         Ok(())
     }

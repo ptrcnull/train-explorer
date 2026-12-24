@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use wasm_bindgen::{
     JsCast, JsValue,
     prelude::{Closure, Upcast},
@@ -8,7 +10,7 @@ use web_sys::{
 };
 
 use crate::{
-    app::{APP_INSTANCE, navigate},
+    app::{APP_INSTANCE, NavigateMode, navigate},
     console,
     error::{Error, WithError as _, error},
 };
@@ -44,25 +46,11 @@ fn link_callback(ev: Event) -> Result<(), JsValue> {
 
     let target: HtmlAnchorElement = get_target(&ev)?;
 
-    let app = APP_INSTANCE.with(|app| app.clone());
-
-    if let Some(action) = target.get_attribute("data-action")
-        && action == "refresh"
-    {
-        spawn_local(async move {
-            let mut app = app.borrow_mut();
-            if let Err(err) = app.refresh().await {
-                console::error!("could not refresh view: {err}");
-            }
-        });
-        return Ok(());
-    }
-
     let href = target
         .get_attribute("href")
         .with_err_msg("target does not have a href")?;
 
-    navigate(href);
+    navigate(href, None);
 
     Ok(())
 }
@@ -104,23 +92,29 @@ fn form_callback(ev: Event) -> Result<(), JsValue> {
 
     let data = FormData::new_with_form(&target)?;
     let params = UrlSearchParams::new_with_str_sequence_sequence(data.upcast())?;
-    let params = params.to_string();
 
     if method == "POST" {
+        let params_value: JsValue = params.upcast_into();
+        let params: HashMap<String, String> =
+            serde_wasm_bindgen::from_value(params_value).with_err_msg("could not parse params")?;
+
         spawn_local(async move {
             let app = APP_INSTANCE.with(|app| app.clone());
             let mut app = app.borrow_mut();
-            console::log!("updating app with: {params}");
-            if let Err(err) = app.update_data_with_query(&format!("{params}")).await {
+            if let Err(err) = app
+                .navigate(&action, Some(params), NavigateMode::Redirect)
+                .await
+            {
                 console::error!("could not update app: {err}");
-            };
+            }
         });
 
         return Ok(());
     }
 
+    let params = params.to_string();
     let href = format!("{action}?{params}");
-    navigate(href);
+    navigate(href, None);
 
     Ok(())
 }
