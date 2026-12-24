@@ -17,6 +17,7 @@ use crate::{
 };
 
 mod app;
+mod input;
 mod pages;
 
 pub mod v1;

@@ -1,4 +1,4 @@
-use std::error::Error;
+use std::{collections::HashMap, error::Error};
 
 use maud::Markup;
 
@@ -12,6 +12,7 @@ pub mod train;
 pub trait RouteInput {
     fn get_path(&self) -> Vec<String>;
     fn get_param(&self, name: &str) -> Option<String>;
+    fn get_data(&self) -> Option<HashMap<String, String>>;
 }
 
 #[allow(async_fn_in_trait)]

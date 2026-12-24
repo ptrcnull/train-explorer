@@ -18,6 +18,10 @@ impl RouteInput for AppData {
     fn get_param(&self, name: &str) -> Option<String> {
         self.params.get(name).cloned()
     }
+
+    fn get_data(&self) -> Option<HashMap<String, String>> {
+        self.data.clone()
+    }
 }
 
 #[derive(Debug, Default, Serialize, Clone)]
@@ -25,6 +29,7 @@ pub struct AppData {
     pub view_name: String,
     pub args: Vec<String>,
     pub params: HashMap<String, String>,
+    pub data: Option<HashMap<String, String>>,
 }
 
 impl AppData {
@@ -54,6 +59,7 @@ impl AppData {
             args: parts,
             params: serde_wasm_bindgen::from_value(params_value)
                 .with_err_msg("could not parse params")?,
+            data: None,
         })
     }
 

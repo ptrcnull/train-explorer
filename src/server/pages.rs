@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use common::{
     fragments, get_version_info, paths,
     routes::{
-        Route, RouteInput, RouteResult, departures::DeparturesRoute, search::SearchRoute,
+        Route, RouteResult, departures::DeparturesRoute, search::SearchRoute,
         train::TrainRoute,
     },
     settings::Settings,
@@ -11,7 +11,10 @@ use common::{
 use maud::{DOCTYPE, Markup, PreEscaped, html};
 use rouille::{Request, Response};
 
-use crate::{db::Database, server::app::App};
+use crate::{
+    db::Database,
+    server::{app::App, input::RequestWrapper},
+};
 
 fn page_with_data(title: &str, markup: Markup, data: &HashMap<&'static str, &str>) -> Markup {
     let version_info = get_version_info!();
@@ -84,23 +87,6 @@ pub fn not_found_page(path: &str) -> Response {
         fragments::not_found::page(path),
     );
     Response::html(text)
-}
-
-struct RequestWrapper<'a>(&'a Request);
-
-impl<'a> RouteInput for RequestWrapper<'a> {
-    fn get_path(&self) -> Vec<String> {
-        self.0
-            .url()
-            .split('/')
-            .skip(2)
-            .map(|a| a.to_owned())
-            .collect()
-    }
-
-    fn get_param(&self, name: &str) -> Option<String> {
-        self.0.get_param(name)
-    }
 }
 
 fn runtime() -> &'static tokio::runtime::Runtime {
