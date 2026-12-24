@@ -1,19 +1,19 @@
 use std::{
     collections::HashMap,
     hash::{DefaultHasher, Hash, Hasher},
-    io::{Read, stderr},
+    io::stderr,
     sync::RwLock,
 };
 
 use chrono::{Days, Utc};
-use common::{paths, settings::Settings};
+use common::paths;
 use rouille::{Request, Response, router};
 use rouille_util::{load_file, script, style, try_or_error};
 
 use crate::{
     compat::{JResponse, get_trains_for_date},
     db::Database,
-    error::{Error, WithError as _},
+    error::Error,
 };
 
 mod app;
@@ -65,9 +65,6 @@ impl Server {
     }
 
     fn serve(&self, request: &Request) -> Response {
-        let cookies = rouille::input::cookies(request).collect::<HashMap<_, _>>();
-        let settings = Settings::from_cookies(cookies);
-
         router!(request,
             // new frontend
             (GET) ["/"] => pages::front_page(),
@@ -76,8 +73,8 @@ impl Server {
             (GET) [paths::departures::pat, stop: String] => pages::departures(&self.database, request),
             (GET) [paths::train::pat, number: String] => pages::train(&self.database, request),
             (GET) [paths::train_with_date::pat, number: String, date: String] => pages::train(&self.database, request),
-            (GET) [paths::settings::pat] => pages::settings(&settings),
-            (POST) [paths::settings::pat] => save_settings(&settings, request),
+            (GET) [paths::settings::pat] => pages::settings(&self.database, request),
+            (POST) [paths::settings::pat] => pages::settings(&self.database, request),
 
             (GET) ["/css/main.css"] => style!("../static/css/main.css"),
             (GET) ["/css/departures.css"] => style!("../static/css/departures.css"),
@@ -145,33 +142,4 @@ impl Server {
 
         Response::json(&response)
     }
-}
-
-fn save_settings(old_settings: &Settings, request: &Request) -> Response {
-    let mut body = try_or_error!(request.data().with_err_msg("get form data"));
-    let mut data = Vec::new();
-    try_or_error!(
-        body.read_to_end(&mut data)
-            .with_err_msg("could not read body")
-    );
-
-    let form: HashMap<String, String> = rouille::input::post::form_urlencoded::parse(&data)
-        .into_iter()
-        .map(|(k, v)| (k.into_owned(), v.into_owned()))
-        .collect();
-
-    let settings = Settings::from_form(&form);
-    let old_cookies = old_settings.as_cookies();
-    let cookies = settings.as_cookies();
-
-    let mut res = pages::settings(&settings);
-
-    for (name, value) in cookies {
-        if old_cookies.get(name) != Some(&value) {
-            let header_value = format!("{name}={value}");
-            res = res.with_additional_header("Set-Cookie", header_value);
-        }
-    }
-
-    res
 }

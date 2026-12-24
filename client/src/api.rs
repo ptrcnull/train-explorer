@@ -7,7 +7,7 @@ use common::{
 };
 use serde::Deserialize;
 use wasm_bindgen::JsCast as _;
-use web_sys::{Element, Request, RequestInit, RequestMode, Response};
+use web_sys::{Element, Request, RequestInit, RequestMode, Response, window};
 
 use crate::{
     error::{Error, WithError as _, bail},
@@ -94,6 +94,20 @@ impl common::app::App<Error> for ApiClient {
 
     async fn get_settings(&self) -> Result<Settings, Error> {
         crate::get_settings().await
+    }
+
+    async fn set_settings(&self, settings: &Settings) -> Result<(), Error> {
+        let cookies = settings.as_cookies();
+
+        for cookie in cookies {
+            let store = window()
+                .with_err_msg("could not get window")?
+                .cookie_store();
+
+            store.set_with_name_and_value(cookie.0, &cookie.1).await?;
+        }
+
+        Ok(())
     }
 
     async fn stops(&self, search: &str) -> Result<Vec<Stop>, Error> {

@@ -36,6 +36,24 @@ impl<'a> common::app::App<Error> for App<'a> {
         Ok(settings)
     }
 
+    async fn set_settings(&self, settings: &Settings) -> Result<(), Error> {
+        let old_settings = self.get_settings().await?;
+
+        let old_cookies = old_settings.as_cookies();
+        let cookies = settings.as_cookies();
+
+        for (name, value) in cookies {
+            if old_cookies.get(name) != Some(&value) {
+                let header_value = format!("{name}={value}");
+                self.headers
+                    .borrow_mut()
+                    .push(("Set-Cookie".to_owned(), header_value));
+            }
+        }
+
+        Ok(())
+    }
+
     async fn stops(&self, search: &str) -> Result<Vec<Stop>, Error> {
         v1::stops::search_raw(self.db, search)
     }

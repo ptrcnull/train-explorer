@@ -4,9 +4,8 @@ use common::{
     fragments, get_version_info, paths,
     routes::{
         Route, RouteResult, departures::DeparturesRoute, search::SearchRoute,
-        train::TrainRoute,
+        settings::SettingsRoute, train::TrainRoute,
     },
-    settings::Settings,
 };
 use maud::{DOCTYPE, Markup, PreEscaped, html};
 use rouille::{Request, Response};
@@ -141,10 +140,6 @@ pub fn train(db: &Database, request: &Request) -> Response {
     render_route::<TrainRoute>(db, request)
 }
 
-pub fn settings(settings: &Settings) -> Response {
-    let text = page(
-        &fragments::settings::title(),
-        fragments::settings::page(settings),
-    );
-    Response::html(text)
+pub fn settings(db: &Database, request: &Request) -> Response {
+    render_route::<SettingsRoute>(db, request)
 }

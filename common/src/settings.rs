@@ -1,11 +1,12 @@
 use std::collections::HashMap;
 
+#[derive(Debug)]
 pub struct Settings {
     pub show_seconds: bool,
 }
 
 pub fn write_bool(name: &str, setting: bool) -> (&str, String) {
-    let value = if setting { "true" } else { "false" };
+    let value = if setting { "on" } else { "off" };
     (name, value.to_owned())
 }
 

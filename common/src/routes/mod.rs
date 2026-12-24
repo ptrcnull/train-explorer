@@ -7,6 +7,7 @@ use crate::app::App;
 pub mod departures;
 pub mod not_found;
 pub mod search;
+pub mod settings;
 pub mod train;
 
 pub trait RouteInput {

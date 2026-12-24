@@ -5,7 +5,7 @@ use common::{
     fragments,
     routes::{
         Route, RouteResult, departures::DeparturesRoute, not_found::NotFoundRoute,
-        search::SearchRoute, train::TrainRoute,
+        search::SearchRoute, settings::SettingsRoute, train::TrainRoute,
     },
 };
 use web_sys::Element;
@@ -18,10 +18,8 @@ use crate::{
 };
 
 pub mod front_page;
-pub mod settings;
 
 use front_page::FrontPageView;
-use settings::SettingsView;
 
 #[async_trait(?Send)]
 pub trait View {
@@ -38,7 +36,7 @@ pub fn new_view(el: Element, data: &AppData) -> Box<dyn View> {
         "departures" => Box::new(RoutedView::<DeparturesRoute>::new(el, data)),
         "search" => Box::new(RoutedView::<SearchRoute>::new(el, data)),
         "train" => Box::new(RoutedView::<TrainRoute>::new(el, data)),
-        "settings" => Box::new(SettingsView::new(el)),
+        "settings" => Box::new(RoutedView::<SettingsRoute>::new(el, data)),
         _ => Box::new(RoutedView::<NotFoundRoute>::new(el, data)),
     }
 }

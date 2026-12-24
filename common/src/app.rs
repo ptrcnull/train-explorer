@@ -9,6 +9,7 @@ use crate::{
 pub trait App<E: Error> {
     fn get_today(&self) -> String;
     async fn get_settings(&self) -> Result<Settings, E>;
+    async fn set_settings(&self, settings: &Settings) -> Result<(), E>;
 
     async fn stops(&self, search: &str) -> Result<Vec<Stop>, E>;
     async fn train(&self, date: &str, num: &str) -> Result<DetailedTrain, E>;
