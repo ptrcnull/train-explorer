@@ -71,6 +71,10 @@ impl Route for SearchRoute {
                 query
             }
         } else if let Some(stop) = &self.stop {
+            if stop.is_empty() {
+                return Ok(RouteResult::Redirect(paths::departures_empty::link()));
+            }
+
             stop
         } else {
             return Ok(RouteResult::Redirect("/".to_owned()));

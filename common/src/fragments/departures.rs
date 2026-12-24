@@ -1,6 +1,42 @@
-use maud::{Markup, html};
+use maud::{html, Markup};
 
-use crate::{APP_NAME, paths, types::departure::Departure};
+use crate::{fragments::search::header_stop, paths, types::departure::Departure, APP_NAME};
+
+const COMMON_STOPS: &[&str] = &[
+    // warszawocentryzm <3
+    "Warszawa Centralna",
+    "Kraków Główny",
+    "Wrocław Główny",
+    "Poznań Główny",
+    "Warszawa Zachodnia",
+    "Gdańsk Wrzeszcz",
+    "Gdynia Główna",
+    "Łódź Widzew",
+    "Katowice",
+    "Szczecin Główny",
+    "Rzeszów Główny",
+];
+
+pub fn page_empty() -> Markup {
+    html! {
+        nav {
+            (super::navbar::sidebar_button())
+            (header_stop(""))
+        }
+        article {
+            header {
+                h3 { "Common stops:" }
+            }
+            search-results {
+                @for common in COMMON_STOPS {
+                    a href=(paths::departures::link(common)) {
+                        (common)
+                    }
+                }
+            }
+        }
+    }
+}
 
 pub fn page(stop_name: &str, deps: &[Departure]) -> Markup {
     html! {
