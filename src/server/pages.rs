@@ -117,12 +117,12 @@ fn runtime() -> &'static tokio::runtime::Runtime {
 fn render_route<R: Route>(db: &Database, request: &Request) -> Response {
     let route = R::new(&RequestWrapper(request));
 
-    let app = App(db, request);
+    let app = App::new(db, request);
 
     let rt = runtime();
     let res = rt.block_on(async { route.render(&app).await });
 
-    match res {
+    let mut res = match res {
         Ok(RouteResult::Redirect(href)) => Response::redirect_308(href),
         Ok(RouteResult::Page(title, body)) => {
             let text = page(&title, body);
@@ -134,7 +134,13 @@ fn render_route<R: Route>(db: &Database, request: &Request) -> Response {
             let text = page(&title, body);
             Response::html(text)
         }
+    };
+
+    for (header, value) in app.headers.take() {
+        res = res.with_additional_header(header, value);
     }
+
+    res
 }
 
 pub fn search(db: &Database, request: &Request) -> Response {
