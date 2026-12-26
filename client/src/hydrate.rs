@@ -4,14 +4,10 @@ use wasm_bindgen::{
     JsCast, JsValue,
     prelude::{Closure, Upcast},
 };
-use web_sys::{
-    Element, Event, FormData, HtmlAnchorElement, HtmlFormElement, UrlSearchParams,
-    js_sys::futures::spawn_local,
-};
+use web_sys::{Element, Event, FormData, HtmlAnchorElement, HtmlFormElement, UrlSearchParams};
 
 use crate::{
-    app::{APP_INSTANCE, NavigateMode, navigate},
-    console,
+    app::{navigate, redirect},
     error::{Error, WithError as _, error},
 };
 
@@ -98,16 +94,7 @@ fn form_callback(ev: Event) -> Result<(), JsValue> {
         let params: HashMap<String, String> =
             serde_wasm_bindgen::from_value(params_value).with_err_msg("could not parse params")?;
 
-        spawn_local(async move {
-            let app = APP_INSTANCE.with(|app| app.clone());
-            let mut app = app.borrow_mut();
-            if let Err(err) = app
-                .navigate(&action, Some(params), NavigateMode::Redirect)
-                .await
-            {
-                console::error!("could not update app: {err}");
-            }
-        });
+        redirect(action, Some(params));
 
         return Ok(());
     }

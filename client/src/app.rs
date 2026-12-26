@@ -4,7 +4,11 @@ use wasm_bindgen::JsValue;
 use web_sys::{Element, js_sys::futures::spawn_local, window};
 
 thread_local! {
-    pub static APP_INSTANCE: Rc<RefCell<App>> = Rc::new(RefCell::new(App::new_auto().unwrap()));
+    static APP_INSTANCE: Rc<RefCell<App>> = Rc::new(RefCell::new(App::new_auto().unwrap()));
+}
+
+pub fn get_app() -> Rc<RefCell<App>> {
+    APP_INSTANCE.with(|app| app.clone())
 }
 
 use crate::{
@@ -36,20 +40,24 @@ pub enum NavigateMode {
 
 pub fn navigate(href: String, data: Option<HashMap<String, String>>) {
     spawn_local(async move {
-        let app = APP_INSTANCE.with(|app| app.clone());
+        let app = get_app();
         let mut app = app.borrow_mut();
         if let Err(err) = app.navigate(&href, data, NavigateMode::Navigate).await {
             console::error!("could not navigate: {err}");
+        } else {
+            console::log!("navigated to {href} successfully");
         };
     });
 }
 
 pub fn redirect(href: String, data: Option<HashMap<String, String>>) {
     spawn_local(async move {
-        let app = APP_INSTANCE.with(|app| app.clone());
+        let app = get_app();
         let mut app = app.borrow_mut();
         if let Err(err) = app.navigate(&href, data, NavigateMode::Redirect).await {
             console::error!("could not navigate: {err}");
+        } else {
+            console::log!("navigated to {href} successfully");
         };
     });
 }

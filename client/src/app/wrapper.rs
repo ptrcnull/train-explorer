@@ -1,8 +1,8 @@
 use wasm_bindgen::{JsValue, prelude::wasm_bindgen};
 
 use crate::{
-    app::{APP_INSTANCE, NavigateMode},
-    error::Error,
+    app::{NavigateMode, get_app},
+    error::{Error, WithError},
 };
 
 #[wasm_bindgen]
@@ -12,14 +12,15 @@ pub struct AppWrapper;
 impl AppWrapper {
     #[wasm_bindgen(constructor)]
     pub fn new() -> Result<Self, JsValue> {
-        let _ = APP_INSTANCE.with(|app| app.clone());
+        // make sure app is initialized
+        let _ = get_app();
 
         Ok(Self)
     }
 
     pub async fn navigate(&mut self, path: &str, from_pop_state: bool) -> Result<(), Error> {
-        let app = APP_INSTANCE.with(|app| app.clone());
-        let mut app = app.borrow_mut();
+        let app = get_app();
+        let mut app = app.try_borrow_mut().with_err_msg("could not borrow app")?;
         let mode = if from_pop_state {
             NavigateMode::Back
         } else {
@@ -28,9 +29,9 @@ impl AppWrapper {
         app.navigate(path, None, mode).await
     }
 
-    pub fn get_data(&self) -> Result<JsValue, serde_wasm_bindgen::Error> {
-        let app = APP_INSTANCE.with(|app| app.clone());
-        let app = app.borrow();
-        serde_wasm_bindgen::to_value(&app.data)
+    pub fn get_data(&self) -> Result<JsValue, Error> {
+        let app = get_app();
+        let app = app.try_borrow().with_err_msg("could not borrow app")?;
+        serde_wasm_bindgen::to_value(&app.data).with_err_msg("could not serialize data")
     }
 }
