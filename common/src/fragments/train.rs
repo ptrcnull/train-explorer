@@ -11,7 +11,7 @@ pub fn page(train: &DetailedTrain, settings: &Settings) -> Markup {
     html! {
         nav {
             (super::navbar::sidebar_button())
-            (header(train))
+            (header(train, settings))
         }
         article {
             (train_details(train, settings))
@@ -60,8 +60,8 @@ fn is_name_line(name: &str) -> bool {
     prefix.len() != name.len() && (prefix == "EX" || prefix == "PX" || prefix == "P")
 }
 
-pub fn header(train: &DetailedTrain) -> Markup {
-    let show_number = !number_is_comm(&train.number, &train.comm);
+pub fn header(train: &DetailedTrain, settings: &Settings) -> Markup {
+    let show_number = !number_is_comm(&train.number, &train.comm) && settings.show_alt_number;
 
     let (name, line) = match train.name.as_deref() {
         Some(name) if let Some(pos) = name.find('(') => {

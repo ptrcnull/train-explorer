@@ -7,6 +7,10 @@ pub struct Settings {
 
     /// Whether to show technical stops in the train view
     pub show_technical: bool,
+
+    /// Whether to show the real train number in the train view header,
+    /// if differs from commercial one
+    pub show_alt_number: bool,
 }
 
 fn write_bool(name: &str, setting: bool) -> (&str, String) {
@@ -54,6 +58,7 @@ impl Settings {
         Self {
             show_seconds: input.get_bool("show_seconds").unwrap_or(false),
             show_technical: input.get_bool("show_technical").unwrap_or(false),
+            show_alt_number: input.get_bool("show_alt_number").unwrap_or(true),
         }
     }
 
@@ -61,6 +66,7 @@ impl Settings {
         HashMap::from([
             write_bool("show_seconds", self.show_seconds),
             write_bool("show_technical", self.show_technical),
+            write_bool("show_alt_number", self.show_alt_number),
         ])
     }
 }
@@ -70,6 +76,7 @@ impl Default for Settings {
         Self {
             show_seconds: false,
             show_technical: false,
+            show_alt_number: true,
         }
     }
 }

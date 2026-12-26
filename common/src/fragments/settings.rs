@@ -22,6 +22,7 @@ pub fn page(settings: &Settings) -> Markup {
                 form .settings action=(paths::settings::link()) method="POST" {
                     (checkbox("show_seconds", "Show seconds", settings.show_seconds))
                     (checkbox("show_technical", "Show non-passenger stops in route", settings.show_technical))
+                    (checkbox("show_alt_number", "Show alternative train number (if different from commercial one)", settings.show_alt_number))
 
                     input type="submit" value="Save";
                 }
