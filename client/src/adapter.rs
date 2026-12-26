@@ -37,7 +37,8 @@ impl Adapter<Error> for ClientAdapter {
                 .with_err_msg("could not get window")?
                 .cookie_store();
 
-            store.set_with_name_and_value(cookie.0, &cookie.1).await?;
+            let init = web_sys::CookieInit::new(cookie.0, &cookie.1);
+            store.set_with_options(&init).await?;
         }
 
         Ok(())
