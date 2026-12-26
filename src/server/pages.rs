@@ -12,7 +12,7 @@ use rouille::{Request, Response};
 
 use crate::{
     db::Database,
-    server::{app::App, input::RequestWrapper},
+    server::{adapter::ServerAdapter, input::RequestWrapper},
 };
 
 fn page_with_data(title: &str, markup: Markup, data: &HashMap<&'static str, &str>) -> Markup {
@@ -102,10 +102,10 @@ fn runtime() -> &'static tokio::runtime::Runtime {
 fn render_route<R: Route>(db: &Database, request: &Request) -> Response {
     let route = R::new(&RequestWrapper(request));
 
-    let app = App::new(db, request);
+    let adapter = ServerAdapter::new(db, request);
 
     let rt = runtime();
-    let res = rt.block_on(async { route.render(&app).await });
+    let res = rt.block_on(async { route.render(&adapter).await });
 
     let mut res = match res {
         Ok(RouteResult::Redirect(href)) => Response::redirect_308(href),
@@ -121,7 +121,7 @@ fn render_route<R: Route>(db: &Database, request: &Request) -> Response {
         }
     };
 
-    for (header, value) in app.headers.take() {
+    for (header, value) in adapter.headers.take() {
         res = res.with_additional_header(header, value);
     }
 

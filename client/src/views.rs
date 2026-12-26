@@ -11,7 +11,7 @@ use common::{
 use web_sys::Element;
 
 use crate::{
-    api,
+    adapter::ClientAdapter,
     app::{AppData, redirect},
     error::Error,
     set_title,
@@ -68,9 +68,9 @@ impl<R: Route> View for RoutedView<R> {
     async fn render(&mut self) -> Result<(), Error> {
         let route = R::new(&self.data);
 
-        let api = api::client();
+        let adapter = ClientAdapter::new();
 
-        let res = route.render(api).await;
+        let res = route.render(&adapter).await;
 
         match res {
             Ok(RouteResult::Redirect(href)) => {

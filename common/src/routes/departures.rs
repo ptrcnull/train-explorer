@@ -1,9 +1,8 @@
 use std::error::Error;
 
 use crate::{
-    app::App,
     fragments,
-    routes::{Route, RouteResult},
+    routes::{Adapter, Route, RouteResult},
 };
 
 #[derive(Default)]
@@ -22,7 +21,7 @@ impl Route for DeparturesRoute {
         Self { stop }
     }
 
-    async fn render<E: Error>(&self, app: &impl App<E>) -> Result<RouteResult, E> {
+    async fn render<E: Error>(&self, adapter: &impl Adapter<E>) -> Result<RouteResult, E> {
         if self.stop.is_empty() {
             let title = fragments::search::title("");
             let body = fragments::departures::page_empty();
@@ -35,7 +34,7 @@ impl Route for DeparturesRoute {
         //     // return Response::redirect_308(paths::departures::link(&stop.id.to_string()));
         // }
 
-        let deps = app.departures(&self.stop).await?;
+        let deps = adapter.departures(&self.stop).await?;
 
         let title = fragments::departures::title(&self.stop);
         let body = fragments::departures::page(&self.stop, &deps);

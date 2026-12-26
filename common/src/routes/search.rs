@@ -1,9 +1,8 @@
 use std::error::Error;
 
 use crate::{
-    app::App,
     fragments, paths,
-    routes::{Route, RouteInput, RouteResult},
+    routes::{Adapter, Route, RouteInput, RouteResult},
 };
 
 #[derive(Default)]
@@ -49,7 +48,7 @@ impl Route for SearchRoute {
         }
     }
 
-    async fn render<E: Error>(&self, api: &impl App<E>) -> Result<RouteResult, E> {
+    async fn render<E: Error>(&self, adapter: &impl Adapter<E>) -> Result<RouteResult, E> {
         if let Some(train) = &self.train {
             return Ok(RouteResult::Redirect(paths::train::link(train)));
         }
@@ -60,8 +59,8 @@ impl Route for SearchRoute {
             }
 
             if let Some(num) = get_train_number(query) {
-                let today = api.get_today();
-                let train = api.train(&today, num).await;
+                let today = adapter.get_today();
+                let train = adapter.train(&today, num).await;
                 if train.is_ok() {
                     return Ok(RouteResult::Redirect(paths::train::link(num)));
                 } else {
@@ -80,7 +79,7 @@ impl Route for SearchRoute {
             return Ok(RouteResult::Redirect("/".to_owned()));
         };
 
-        let stops = api.stops(stop).await?;
+        let stops = adapter.stops(stop).await?;
 
         if stops.len() == 1
             && let Some(stop) = stops.first()

@@ -2,16 +2,15 @@ use std::{collections::HashMap, sync::RwLock};
 
 use common::{
     paths,
-    settings::Settings,
     types::{departure::Departure, stop::Stop, train::DetailedTrain},
 };
 use serde::Deserialize;
 use wasm_bindgen::JsCast as _;
-use web_sys::{Element, Request, RequestInit, RequestMode, Response, window};
+use web_sys::{Element, Request, RequestInit, RequestMode, Response};
 
 use crate::{
     error::{Error, WithError as _, bail},
-    find_main_element, get_current_date,
+    find_main_element,
 };
 
 pub fn client() -> &'static ApiClient {
@@ -84,38 +83,13 @@ impl ApiClient {
             .map_err(Error::from)
             .with_err_msg("could not add .disabled")
     }
-}
 
-impl common::app::App<Error> for ApiClient {
-    fn get_today(&self) -> String {
-        let date = get_current_date();
-        date[0..10].to_owned()
-    }
-
-    async fn get_settings(&self) -> Result<Settings, Error> {
-        crate::get_settings().await
-    }
-
-    async fn set_settings(&self, settings: &Settings) -> Result<(), Error> {
-        let cookies = settings.as_cookies();
-
-        for cookie in cookies {
-            let store = window()
-                .with_err_msg("could not get window")?
-                .cookie_store();
-
-            store.set_with_name_and_value(cookie.0, &cookie.1).await?;
-        }
-
-        Ok(())
-    }
-
-    async fn stops(&self, search: &str) -> Result<Vec<Stop>, Error> {
+    pub async fn stops(&self, search: &str) -> Result<Vec<Stop>, Error> {
         let url = paths::v1_stops_search::link(search);
         self.get(&url).await
     }
 
-    async fn train(&self, date: &str, num: &str) -> Result<DetailedTrain, Error> {
+    pub async fn train(&self, date: &str, num: &str) -> Result<DetailedTrain, Error> {
         let key = (date.to_owned(), num.to_owned());
 
         {
@@ -140,7 +114,7 @@ impl common::app::App<Error> for ApiClient {
         Ok(train)
     }
 
-    async fn train_by_id(&self, id: &str) -> Result<DetailedTrain, Error> {
+    pub async fn train_by_id(&self, id: &str) -> Result<DetailedTrain, Error> {
         let key = id.to_owned();
 
         {
@@ -165,7 +139,7 @@ impl common::app::App<Error> for ApiClient {
         Ok(train)
     }
 
-    async fn departures(&self, stop: &str) -> Result<Vec<Departure>, Error> {
+    pub async fn departures(&self, stop: &str) -> Result<Vec<Departure>, Error> {
         let url = common::paths::v1_departures::link(stop);
         self.get(&url).await
     }

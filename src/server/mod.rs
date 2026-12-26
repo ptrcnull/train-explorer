@@ -16,7 +16,7 @@ use crate::{
     error::Error,
 };
 
-mod app;
+mod adapter;
 mod input;
 mod pages;
 

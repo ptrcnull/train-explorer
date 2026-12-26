@@ -1,9 +1,8 @@
 use std::error::Error;
 
 use crate::{
-    app::App,
     fragments,
-    routes::{Route, RouteResult},
+    routes::{Adapter, Route, RouteResult},
     settings::Settings,
 };
 
@@ -23,7 +22,7 @@ impl Route for SettingsRoute {
         }
     }
 
-    async fn render<E: Error>(&self, app: &impl App<E>) -> Result<RouteResult, E> {
+    async fn render<E: Error>(&self, app: &impl Adapter<E>) -> Result<RouteResult, E> {
         let current = app.get_settings().await?;
 
         let settings = if let Some(settings) = &self.new_settings {

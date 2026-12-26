@@ -1,9 +1,8 @@
 use std::error::Error;
 
 use crate::{
-    app::App,
     fragments,
-    routes::{Route, RouteResult},
+    routes::{Adapter, Route, RouteResult},
 };
 
 #[derive(Default)]
@@ -14,7 +13,7 @@ impl Route for NotFoundRoute {
         Self(params.get_path().join("/"))
     }
 
-    async fn render<E: Error>(&self, _api: &impl App<E>) -> Result<RouteResult, E> {
+    async fn render<E: Error>(&self, _adapter: &impl Adapter<E>) -> Result<RouteResult, E> {
         let title = fragments::not_found::title();
         let body = fragments::not_found::page(&self.0);
 

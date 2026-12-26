@@ -5,6 +5,7 @@ use serde::Deserialize;
 use wasm_bindgen::prelude::*;
 use web_sys::{Element, js_sys::Date, window};
 
+mod adapter;
 mod api;
 mod app;
 mod console;

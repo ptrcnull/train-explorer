@@ -1,9 +1,8 @@
 use std::error::Error;
 
 use crate::{
-    app::App,
     fragments,
-    routes::{Route, RouteResult},
+    routes::{Adapter, Route, RouteResult},
 };
 
 #[derive(Default)]
@@ -33,7 +32,7 @@ impl Route for TrainRoute {
         Self { num, date }
     }
 
-    async fn render<E: Error>(&self, api: &impl App<E>) -> Result<RouteResult, E> {
+    async fn render<E: Error>(&self, api: &impl Adapter<E>) -> Result<RouteResult, E> {
         if self.num.is_empty() {
             let title = fragments::search::title("");
             let body = fragments::train::page_search();

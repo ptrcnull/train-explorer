@@ -9,13 +9,13 @@ use rouille::Request;
 
 use crate::{db::Database, error::Error, server::v1};
 
-pub struct App<'a> {
+pub struct ServerAdapter<'a> {
     db: &'a Database,
     req: &'a Request,
     pub headers: RefCell<Vec<(String, String)>>,
 }
 
-impl<'a> App<'a> {
+impl<'a> ServerAdapter<'a> {
     pub fn new(db: &'a Database, req: &'a Request) -> Self {
         let headers = RefCell::new(vec![]);
 
@@ -23,7 +23,7 @@ impl<'a> App<'a> {
     }
 }
 
-impl<'a> common::app::App<Error> for App<'a> {
+impl<'a> common::routes::Adapter<Error> for ServerAdapter<'a> {
     fn get_today(&self) -> String {
         let now = Utc::now();
 
