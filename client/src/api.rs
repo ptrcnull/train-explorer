@@ -1,4 +1,7 @@
-use std::{collections::HashMap, sync::RwLock};
+use std::{
+    collections::HashMap,
+    sync::{LazyLock, RwLock},
+};
 
 use common::{
     paths,
@@ -14,7 +17,7 @@ use crate::{
 };
 
 pub fn client() -> &'static ApiClient {
-    static CLIENT: std::sync::LazyLock<ApiClient> = std::sync::LazyLock::new(|| ApiClient::new());
+    static CLIENT: LazyLock<ApiClient> = LazyLock::new(ApiClient::new);
     &CLIENT
 }
 
