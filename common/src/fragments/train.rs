@@ -101,11 +101,7 @@ pub fn header(train: &DetailedTrain, settings: &Settings) -> Markup {
                 train-name { (name) }
             }
         }
-        nav-side {
-            a href="" data-action="refresh" {
-                span.material-icons { "refresh" }
-            }
-        }
+        nav-side {}
     }
 }
 
