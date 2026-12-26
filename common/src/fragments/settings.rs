@@ -2,6 +2,15 @@ use maud::{Markup, html};
 
 use crate::{APP_NAME, paths, settings::Settings};
 
+fn checkbox(name: &str, label: &str, checked: bool) -> Markup {
+    html! {
+        input-group {
+            label for=(name) { (label) }
+            input type="checkbox" id=(name) name=(name) checked[checked] autocomplete="off";
+        }
+    }
+}
+
 pub fn page(settings: &Settings) -> Markup {
     html! {
         nav {
@@ -11,10 +20,8 @@ pub fn page(settings: &Settings) -> Markup {
         article {
             section {
                 form .settings action=(paths::settings::link()) method="POST" {
-                    input-group {
-                        label for="show-seconds" { "Show seconds" }
-                        input #show-seconds name="show_seconds" type="checkbox" checked[settings.show_seconds] autocomplete="off";
-                    }
+                    (checkbox("show_seconds", "Show seconds", settings.show_seconds))
+                    (checkbox("show_technical", "Show non-passenger stops in route", settings.show_technical))
 
                     input type="submit" value="Save";
                 }

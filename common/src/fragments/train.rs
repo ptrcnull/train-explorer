@@ -1,7 +1,11 @@
 use jiff::{ToSpan, civil::Date};
 use maud::{Markup, html};
 
-use crate::{APP_NAME, paths, settings::Settings, types::train::DetailedTrain};
+use crate::{
+    APP_NAME, paths,
+    settings::Settings,
+    types::train::{DetailedTrain, DetailedTrainStop},
+};
 
 pub fn page(train: &DetailedTrain, settings: &Settings) -> Markup {
     html! {
@@ -105,6 +109,52 @@ pub fn header(train: &DetailedTrain) -> Markup {
     }
 }
 
+fn stop_row(stop: &DetailedTrainStop, settings: &Settings) -> Markup {
+    html! {
+        stop-row .passenger[stop.passenger] {
+            stop-times .scheduled {
+                time-arrival {
+                    @if settings.show_seconds {
+                        (&stop.arrival.time)
+                    } @else {
+                        (&stop.arrival.time[0..5])
+                    }
+                }
+                time-departure {
+                    @if settings.show_seconds {
+                        (&stop.departure.time)
+                    } @else {
+                        (&stop.departure.time[0..5])
+                    }
+                }
+            }
+            stop-times .actual {
+                time-arrival {}
+                time-departure {}
+            }
+
+            stop-name {
+                a href=(paths::departures::link(&stop.name)) {
+                    (&stop.name)
+                }
+            }
+
+            stop-platform {
+                stop-platform-current {
+                    @if let Some(platform) = &stop.platform {
+                        (platform)
+                    }
+                }
+                stop-platform-new {
+                    @if let Some(platform) = &stop.new_platform {
+                        (platform)
+                    }
+                }
+            }
+        }
+    }
+}
+
 pub fn train_details(train: &DetailedTrain, settings: &Settings) -> Markup {
     let date: Date = train.date.parse().unwrap();
     let prev_date = date - 1.day();
@@ -122,46 +172,8 @@ pub fn train_details(train: &DetailedTrain, settings: &Settings) -> Markup {
         }
 
         @for stop in &train.stops {
-            stop-row .passenger[stop.passenger] {
-                stop-times .scheduled {
-                    time-arrival {
-                        @if settings.show_seconds {
-                            (&stop.arrival.time)
-                        } @else {
-                            (&stop.arrival.time[0..5])
-                        }
-                    }
-                    time-departure {
-                        @if settings.show_seconds {
-                            (&stop.departure.time)
-                        } @else {
-                            (&stop.departure.time[0..5])
-                        }
-                    }
-                }
-                stop-times .actual {
-                    time-arrival {}
-                    time-departure {}
-                }
-
-                stop-name {
-                    a href=(paths::departures::link(&stop.name)) {
-                        (&stop.name)
-                    }
-                }
-
-                stop-platform {
-                    stop-platform-current {
-                        @if let Some(platform) = &stop.platform {
-                            (platform)
-                        }
-                    }
-                    stop-platform-new {
-                        @if let Some(platform) = &stop.new_platform {
-                            (platform)
-                        }
-                    }
-                }
+            @if !(!settings.show_technical && !stop.passenger) {
+                (stop_row(stop, settings))
             }
         }
     }
