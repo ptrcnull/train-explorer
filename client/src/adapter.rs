@@ -3,11 +3,12 @@ use common::{
     settings::Settings,
     types::{departure::Departure, stop::Stop, train::DetailedTrain},
 };
+use futures_time::{prelude::*, time::Duration};
 use web_sys::window;
 
 use crate::{
     api::client,
-    error::{Error, WithError as _},
+    error::{Error, WithError as _, bail},
     get_current_date,
 };
 
@@ -38,7 +39,17 @@ impl Adapter<Error> for ClientAdapter {
                 .cookie_store();
 
             let init = web_sys::CookieInit::new(cookie.0, &cookie.1);
-            store.set_with_options(&init).await?;
+            let res = store
+                .set_with_options(&init)
+                .into_future()
+                .timeout(Duration::from_millis(200))
+                .await;
+
+            match res {
+                Err(err) => bail!("setting the cookie timed out: {err}"),
+                Ok(Err(err)) => bail!("setting the cookie failed: {err:?}"),
+                Ok(Ok(_)) => {}
+            }
         }
 
         Ok(())
