@@ -1,3 +1,3 @@
 #!/bin/sh
 
-docker build -t git.ddd.rip/ptrcnull/pkpic-spotter:develop "$@" .
+docker build -t git.ddd.rip/ptrcnull/train-explorer:develop "$@" .
