@@ -92,7 +92,7 @@ fn runtime() -> &'static tokio::runtime::Runtime {
     static RUNTIME: std::sync::LazyLock<tokio::runtime::Runtime> = std::sync::LazyLock::new(|| {
         tokio::runtime::Builder::new_multi_thread()
             .enable_all()
-            .thread_name("pkpic-spotter-rust-async")
+            .thread_name("train-explorer-async")
             .build()
             .expect("tokio no spawn :(")
     });

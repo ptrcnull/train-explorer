@@ -1,8 +1,6 @@
 use maud::{Markup, html};
 
-use crate::{APP_NAME, types::meta::VersionInfo};
-
-const GIT_REPO: &str = "https://git.ddd.rip/ptrcnull/pkpic-spotter-rust";
+use crate::{APP_NAME, GIT_REPO, types::meta::VersionInfo};
 
 pub fn app_version(ver: Option<&VersionInfo>) -> Markup {
     html! {

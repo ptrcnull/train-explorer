@@ -46,7 +46,7 @@ RUN --mount=type=cache,target=/src/target/ \
     RUSTFLAGS="-Clink-arg=-fuse-ld=lld" \
     cargo build --release
 RUN --mount=type=cache,target=/src/target/ \
-    cp /src/target/release/pkpic-spotter-rust /
+    cp /src/target/release/train-explorer /
 
 # ===
 
@@ -55,6 +55,6 @@ FROM alpine:edge
 RUN apk upgrade --no-cache -Ua
 RUN apk add --no-cache ca-certificates libgcc sqlite-libs tzdata
 
-COPY --from=builder /pkpic-spotter-rust /bin/pkpic-spotter
+COPY --from=builder /train-explorer /bin/train-explorer
 
-CMD ["pkpic-spotter", "serve"]
+CMD ["train-explorer", "serve"]

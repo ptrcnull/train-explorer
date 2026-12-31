@@ -7,7 +7,7 @@ use crate::{
 };
 use pkp_pdp_api_client::{OperationsOptions, PDPClient, SchedulesOptions, StationsOptions};
 
-const USER_AGENT: &str = "pkpic-spotter-rust/1.0";
+const USER_AGENT: &str = "train-explorer/1.0";
 
 pub fn update_pdp_stops(token: String) -> Result<(), Error> {
     let db = Database::connect()?;

@@ -1,4 +1,4 @@
-# pkpic-spotter-rust
+# train-explorer
 
 (originally, slightly more complex backend for [pkpic-spotter](https://git.ddd.rip/ptrcnull/pkpic-spotter))
 
