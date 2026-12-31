@@ -1,3 +1,7 @@
+use std::collections::{HashMap, HashSet};
+
+use diesel::debug_query;
+use diesel::sqlite::Sqlite;
 use diesel::{
     BoolExpressionMethods as _, ExpressionMethods as _, JoinOnDsl as _, QueryDsl as _,
     RunQueryDsl as _, alias, deserialize::Queryable,
@@ -7,7 +11,10 @@ use common::types::departure::Departure;
 use common::types::train::{
     DetailedTrain, DetailedTrainStop, DetailedTrainStopTime, Train as CommonTrain,
 };
+use jiff::civil::{Date, Time};
+use jiff::{Timestamp, ToSpan};
 
+use crate::macros::timed;
 use crate::{
     db::{Stop, StopTime, Train},
     error::{Error, WithError as _, error},
@@ -77,145 +84,152 @@ impl Database {
         Ok(trains)
     }
 
-    pub fn get_departures_from_stop(
-        &self,
-        date: String,
-        stop: i32,
-    ) -> Result<Vec<Departure>, Error> {
+    pub fn get_departures_from_stop(&self, date: Date, stop: i32) -> Result<Vec<Departure>, Error> {
         use schema::{route_stops, routes, stop_events, stop_times, stops, trains};
 
-        #[derive(diesel::Queryable)]
-        struct RowTrain {
-            id: String,
-            category: String,
-            comm: String,
-            number: String,
-            name: String,
-        }
+        let dates = &[
+            // some fucked up sleepers?
+            (date - 2.day()).to_string(),
+            (date - 1.day()).to_string(),
+            date.to_string(),
+            (date + 1.day()).to_string(),
+        ];
 
-        #[derive(diesel::Queryable)]
-        struct RowStop {
-            name: String,
-            time: String,
-            platform: Option<String>,
-            track: Option<String>,
-        }
+        let query = trains::table
+            .distinct()
+            .inner_join(route_stops::table.on(route_stops::route_id.eq(trains::route)))
+            .inner_join(
+                stop_events::table.on(stop_events::id
+                    .eq(route_stops::stop_event)
+                    .and(stop_events::stop_id.eq(stop))),
+            )
+            .filter(trains::date.eq_any(dates))
+            // .filter(trains::date.eq(date.to_string()))
+            .select((trains::all_columns, stop_events::departure));
 
-        let (rs_first, rs_last, se_first, se_last, s_first, s_last, st_first, st_last) = alias! {
-            route_stops as rs_first,
-            route_stops as rs_last,
-            stop_events as se_first,
-            stop_events as se_last,
-            stops as s_first,
-            stops as s_last,
-            stop_times as st_first,
-            stop_times as st_last,
-        };
+        println!("{}", debug_query::<Sqlite, _>(&query));
 
-        let rs_first_rid = rs_first.field(route_stops::route_id);
-        let rs_first_se = rs_first.field(route_stops::stop_event);
-
-        let rs_last_rid = rs_last.field(route_stops::route_id);
-        let rs_last_lp = rs_last.field(route_stops::route_lp);
-        let rs_last_se = rs_last.field(route_stops::stop_event);
-
-        let se_first_id = se_first.field(stop_events::id);
-        let se_first_sid = se_first.field(stop_events::stop_id);
-        let se_first_st = se_first.field(stop_events::departure);
-
-        let se_last_id = se_last.field(stop_events::id);
-        let se_last_sid = se_last.field(stop_events::stop_id);
-        let se_last_st = se_last.field(stop_events::arrival);
-
-        let s_first_id = s_first.field(stops::id);
-        let s_first_name = s_first.field(stops::kpd_name);
-
-        let s_last_id = s_last.field(stops::id);
-        let s_last_name = s_last.field(stops::kpd_name);
-
-        let st_first_id = st_first.field(stop_times::id);
-        let st_first_time = st_first.field(stop_times::time);
-        let st_first_platform = st_first.field(stop_times::platform);
-        let st_first_track = st_first.field(stop_times::track);
-
-        let st_last_id = st_last.field(stop_times::id);
-        let st_last_time = st_last.field(stop_times::time);
-        let st_last_platform = st_last.field(stop_times::platform);
-        let st_last_track = st_last.field(stop_times::track);
-
-        let select = (
-            (
-                trains::id,
-                trains::category,
-                trains::comm,
-                trains::number,
-                trains::name,
-            ),
-            (
-                s_first_name,
-                st_first_time,
-                st_first_platform,
-                st_first_track,
-            ),
-            (s_last_name, st_last_time, st_last_platform, st_last_track),
+        let trains = timed!(
+            "get trains 1",
+            query
+                .get_results::<(Train, i32)>(&mut self.conn()?)
+                .with_err_msg("could not get trains")?
         );
 
-        let rows = trains::table
-            .filter(trains::date.eq(&date))
-            .distinct()
-            .inner_join(routes::table.on(routes::id.eq(trains::route)))
-            .inner_join(rs_first.on(rs_first_rid.eq(trains::route)))
-            .inner_join(
-                rs_last.on(rs_last_rid
-                    .eq(trains::route)
-                    .and(rs_last_lp.eq(routes::last_passenger_stop))),
-            )
-            .inner_join(se_first.on(se_first_id.eq(rs_first_se).and(se_first_sid.eq(stop))))
-            .inner_join(se_last.on(se_last_id.eq(rs_last_se)))
-            .inner_join(s_first.on(s_first_id.eq(se_first_sid)))
-            .inner_join(s_last.on(s_last_id.eq(se_last_sid)))
-            .inner_join(st_first.on(st_first_id.eq(se_first_st)))
-            .inner_join(st_last.on(st_last_id.eq(se_last_st)))
-            .select(select)
-            .order_by(st_first_time)
-            .get_results::<(RowTrain, RowStop, RowStop)>(&mut self.conn()?)
-            .with_err_msg("could not get trains")?;
+        let route_ids = trains.iter().map(|t| t.0.route).collect::<HashSet<_>>();
 
-        let trains = rows
+        let headsigns = timed!(
+            "get headsigns",
+            routes::table
+                .filter(routes::id.eq_any(&route_ids))
+                .inner_join(
+                    route_stops::table.on(route_stops::route_id
+                        .eq(routes::id)
+                        .and(route_stops::route_lp.eq(routes::last_passenger_stop))),
+                )
+                .inner_join(stop_events::table.on(stop_events::id.eq(route_stops::stop_event)))
+                .inner_join(stops::table.on(stops::id.eq(stop_events::stop_id)))
+                .select((routes::id, stops::all_columns))
+                .get_results::<(i32, Stop)>(&mut self.conn()?)
+                .with_err_msg("could not get stop names")?
+                .into_iter()
+                .collect::<HashMap<_, _>>()
+        );
+
+        let mut routes: HashMap<i32, Vec<StopTime>> = HashMap::new();
+
+        let rows = timed!(
+            "get routes with schedules",
+            route_stops::table
+                .filter(route_stops::route_id.eq_any(&route_ids))
+                .inner_join(stop_events::table.on(stop_events::id.eq(route_stops::stop_event)))
+                .inner_join(stop_times::table.on(stop_times::id.eq(stop_events::departure)))
+                .select((route_stops::route_id, stop_times::all_columns))
+                .order_by((route_stops::route_id, route_stops::route_lp))
+                .get_results::<(i32, StopTime)>(&mut self.conn()?)
+                .with_err_msg("could not get schedules")?
+        );
+
+        for row in rows {
+            routes.entry(row.0).or_default().push(row.1);
+        }
+
+        let mut departures = trains
             .into_iter()
-            .map(|(train, first_stop, last_stop)| {
+            .map(|(train, event_id)| -> Result<_, Error> {
+                let route = routes
+                    .get(&train.route)
+                    .with_err(|| error!("route not found: {}", train.route))?;
+
+                let mut days = 0;
+                let mut last_time = "00:00:00";
+
+                let current = route
+                    .iter()
+                    .find(|s| {
+                        if s.time.as_str() < last_time {
+                            days += 1;
+                        }
+                        last_time = &s.time;
+                        s.id == event_id
+                    })
+                    .with_err_msg("target stop not found")?;
+
                 let name = if train.name.is_empty() {
                     None
                 } else {
                     Some(train.name)
                 };
 
-                let platform = if let Some(platform) = first_stop.platform {
-                    if let Some(track) = first_stop.track {
+                let platform = if let Some(platform) = &current.platform {
+                    if let Some(track) = &current.track {
                         Some(format!("{platform} / {track}"))
                     } else {
-                        Some(platform)
+                        Some(platform.clone())
                     }
                 } else {
                     None
                 };
 
-                Departure {
-                    id: train.id,
-                    category: train.category,
-                    comm: train.comm,
-                    number: train.number,
-                    name,
-                    date: date.clone(),
-                    headsign: last_stop.name,
-                    planned: first_stop.time,
-                    actual: None,
-                    platform,
-                }
-            })
-            .collect();
+                let headsign_stop = headsigns
+                    .get(&train.route)
+                    .with_err_msg("could not find headsign?")?;
+                let headsign = headsign_stop
+                    .plk_name
+                    .as_deref()
+                    .unwrap_or(&headsign_stop.kpd_name);
 
-        Ok(trains)
+                let mut date: Date = train.date.parse().with_err_msg("invalid date")?;
+                date += days.days();
+
+                let time: Time = current.time.parse().with_err_msg("invalid time")?;
+                let datetime = date
+                    .to_datetime(time)
+                    .in_tz("Europe/Warsaw")
+                    .with_err_msg("could not put time in a timezone")?;
+
+                Ok((
+                    datetime.timestamp(),
+                    Departure {
+                        id: train.id,
+                        category: train.category,
+                        comm: train.comm,
+                        number: train.number,
+                        name,
+                        date: train.date,
+                        headsign: headsign.to_owned(),
+                        planned: datetime,
+                        actual: None,
+                        platform,
+                    },
+                ))
+            })
+            .collect::<Result<Vec<(Timestamp, Departure)>, Error>>()?;
+
+        departures.sort_by_key(|a| a.0);
+        let departures = departures.into_iter().map(|a| a.1).collect();
+
+        Ok(departures)
     }
 
     pub fn get_detailed_train(&self, train: Train) -> Result<DetailedTrain, Error> {

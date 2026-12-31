@@ -8,6 +8,10 @@ train-row {
         opacity: 0.8;
         background: rgba(0, 0, 0, 0.1);
     }
+    &.past {
+        opacity: 0.5;
+        background: rgba(0, 0, 0, 0.05);
+    }
 }
 
 train-comm {

@@ -9,7 +9,7 @@ crate-type = ["cdylib"]
 [dependencies]
 async-trait = "0.1.92"
 blehrror = "0.4.0"
-common = { path = "../common" }
+common = { path = "../common", features = ["js"] }
 console_error_panic_hook = "0.1.7"
 futures-time = { version = "3.1.0", features = ["web"], default-features = false }
 percent-encoding = "2.3.2"

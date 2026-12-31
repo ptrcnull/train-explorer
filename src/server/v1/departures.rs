@@ -41,9 +41,9 @@ pub fn get_raw_id(db: &Database, id: i32) -> Result<Vec<Departure>, Error> {
         .in_tz("Europe/Warsaw")
         .with_err_msg("could not get current time")?;
 
-    let date = now.date().to_string();
+    let date = now.date();
 
-    let departures = db.get_departures_from_stop(date.clone(), id)?;
+    let departures = db.get_departures_from_stop(date, id)?;
 
     Ok(departures)
 }

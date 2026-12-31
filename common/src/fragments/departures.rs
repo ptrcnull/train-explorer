@@ -1,6 +1,7 @@
-use maud::{html, Markup};
+use jiff::Timestamp;
+use maud::{Markup, html};
 
-use crate::{fragments::search::header_stop, paths, types::departure::Departure, APP_NAME};
+use crate::{APP_NAME, fragments::search::header_stop, paths, types::departure::Departure};
 
 const COMMON_STOPS: &[&str] = &[
     // warszawocentryzm <3
@@ -51,9 +52,17 @@ pub fn page(stop_name: &str, deps: &[Departure]) -> Markup {
 }
 
 pub fn departures(deps: &[Departure]) -> Markup {
+    let now = Timestamp::now();
+    let current_pos = deps
+        .iter()
+        .position(|dep| dep.planned.timestamp() > now)
+        .unwrap_or_default();
+    let start_pos = current_pos.saturating_sub(5);
+    let deps = &deps[start_pos..];
+
     html! {
         @for dep in deps {
-            train-row .technical[dep.platform.is_none()] {
+            train-row .technical[dep.platform.is_none()] .past[dep.planned.timestamp() < now] {
                 train-comm {
                     a href=(paths::train_with_date::link(&dep.comm, &dep.date)) {
                         (&dep.category) " " (&dep.comm)
@@ -71,7 +80,7 @@ pub fn departures(deps: &[Departure]) -> Markup {
                 }
                 train-departure {
                     departure-planned {
-                        (&dep.planned)
+                        (dep.planned.time())
                     }
                     departure-actual {
                         (dep.actual.as_deref().unwrap_or_default())

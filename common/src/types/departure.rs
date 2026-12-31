@@ -9,7 +9,7 @@ pub struct Departure {
     pub name: Option<String>,
     pub date: String,
     pub headsign: String,
-    pub planned: String,
+    pub planned: jiff::ZonedDateTime,
     pub actual: Option<String>,
     pub platform: Option<String>,
 }
