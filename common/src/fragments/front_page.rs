@@ -46,15 +46,12 @@ pub fn page(server: &VersionInfo, client: Option<&VersionInfo>) -> Markup {
                 p {
                     "made by "
                     a href="https://ptrcnull.me" { "ptrcnull" }
-                    "."
+                    ". source code: "
+                    a href=(GIT_REPO) { (GIT_REPO) }
                 }
                 p {
                     "bug reports, suggestions, or contributions can be submitted on the GitHub mirror repo: "
                     a href={ (GITHUB_MIRROR) "/issues" } { (GITHUB_MIRROR) "/issues" }
-                }
-                p {
-                    "source code: "
-                    a href=(GIT_REPO) { (GIT_REPO) }
                 }
                 hr {}
                 #versions {
