@@ -1,4 +1,4 @@
-const APP_NAME: &str = "trains.ptrc.gay";
+const APP_NAME: &str = "train explorer";
 const GIT_REPO: &str = "https://git.ddd.rip/ptrcnull/train-explorer";
 
 pub mod fragments;
