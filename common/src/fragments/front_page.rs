@@ -1,6 +1,6 @@
 use maud::{Markup, html};
 
-use crate::{APP_NAME, GIT_REPO, types::meta::VersionInfo};
+use crate::{APP_NAME, GIT_REPO, GITHUB_MIRROR, types::meta::VersionInfo};
 
 pub fn app_version(ver: Option<&VersionInfo>) -> Markup {
     html! {
@@ -46,7 +46,11 @@ pub fn page(server: &VersionInfo, client: Option<&VersionInfo>) -> Markup {
                 p {
                     "made by "
                     a href="https://ptrcnull.me" { "ptrcnull" }
-                    ". for bug reports and suggestions, reach out to me or email trains@ptrc.gay"
+                    "."
+                }
+                p {
+                    "bug reports, suggestions, or contributions can be submitted on the GitHub mirror repo: "
+                    a href={ (GITHUB_MIRROR) "/issues" } { (GITHUB_MIRROR) "/issues" }
                 }
                 p {
                     "source code: "
