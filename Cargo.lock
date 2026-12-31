@@ -1678,36 +1678,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "train-explorer"
-version = "0.1.0"
-dependencies = [
- "blehrror",
- "chrono",
- "clap",
- "common",
- "csv",
- "diesel",
- "diesel_migrations",
- "encoding_rs",
- "encoding_rs_io",
- "env_logger",
- "jiff 1.1.1",
- "maud",
- "mimalloc",
- "percent-encoding",
- "pkp-pdp-api-client",
- "rouille",
- "rouille-util",
- "serde",
- "serde_json",
- "suppaftp",
- "tokio",
- "ureq",
- "xz",
- "zip",
-]
-
-[[package]]
 name = "portable-atomic"
 version = "1.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2418,6 +2388,36 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0bb28d6e049a9766c3bd91a8326e6179f5b132dec87906bb97018ef7a2f3431a"
 dependencies = [
  "winnow",
+]
+
+[[package]]
+name = "train-explorer"
+version = "0.1.0"
+dependencies = [
+ "blehrror",
+ "chrono",
+ "clap",
+ "common",
+ "csv",
+ "diesel",
+ "diesel_migrations",
+ "encoding_rs",
+ "encoding_rs_io",
+ "env_logger",
+ "jiff 1.1.1",
+ "maud",
+ "mimalloc",
+ "percent-encoding",
+ "pkp-pdp-api-client",
+ "rouille",
+ "rouille-util",
+ "serde",
+ "serde_json",
+ "suppaftp",
+ "tokio",
+ "ureq",
+ "xz",
+ "zip",
 ]
 
 [[package]]
