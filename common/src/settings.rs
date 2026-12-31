@@ -57,7 +57,7 @@ impl Settings {
     fn from_input(input: impl SettingsInput) -> Self {
         Self {
             show_seconds: input.get_bool("show_seconds").unwrap_or(false),
-            show_technical: input.get_bool("show_technical").unwrap_or(false),
+            show_technical: input.get_bool("show_technical").unwrap_or(true),
             show_alt_number: input.get_bool("show_alt_number").unwrap_or(true),
         }
     }
@@ -75,7 +75,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             show_seconds: false,
-            show_technical: false,
+            show_technical: true,
             show_alt_number: true,
         }
     }
