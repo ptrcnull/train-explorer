@@ -1,4 +1,22 @@
 form.settings {
     display: flex;
     flex-direction: column;
+
+    & h3 {
+        margin: 0.3rem 0;
+    }
+
+    & input-group {
+        margin: 0.2rem 0;
+    }
+
+    & input[type=checkbox] {
+        margin-right: 0.3rem;
+    }
+
+    & input[type=submit] {
+        font-size: 1.2rem;
+        margin-top: 0.2rem;
+        padding: 0 2rem;
+    }
 }
